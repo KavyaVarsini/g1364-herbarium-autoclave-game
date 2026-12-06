@@ -1,0 +1,1087 @@
+(function (global) {
+  'use strict';
+
+  const COLORS = {
+    deepGreen: '#13281b',
+    botanicalGreen: '#2d5a3c',
+    sageGreen: '#7fa385',
+    sageLight: '#a9c7ad',
+    cream: '#f4efe6',
+    creamDark: '#dfd5c3',
+    copper: '#c87a4b',
+    copperDark: '#8c4b25',
+    copperBright: '#e39a6c',
+    glassBlue: '#5b9aa9',
+    glassBright: '#a7d3de',
+    amber: '#e0a44b',
+    red: '#c94a38'
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  /**
+   * Renders the interactive HTML5 Canvas conservatory and handles pointer hit-testing.
+   */
+  class ConservatoryRenderer {
+    constructor(canvas, game) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.game = game;
+      this.hitRegions = [];
+      this.hoverId = null;
+      this.focusSlotIndex = 0;
+      this.draggingChamber = null;
+      this.dragStartY = 0;
+      this.dragStartValve = 0;
+      this.bgLeaves = this._generateBgLeaves();
+    }
+
+    _generateBgLeaves() {
+      const leaves = [];
+      for (let i = 0; i < 14; i++) {
+        leaves.push({
+          x: (i / 13) * 1100,
+          y: 65 + ((i * 73) % 120),
+          scale: 0.65 + ((i * 19) % 10) * 0.05,
+          angle: -0.4 + ((i * 31) % 8) * 0.1
+        });
+      }
+      return leaves;
+    }
+
+    getNavSlots() {
+      const net = this.game.network;
+      if (!net) return [];
+      const slots = net.chambers.map((_, i) => ({ type: 'CHAMBER', index: i }));
+      if (net.hasCentralValve) slots.push({ type: 'CENTRAL' });
+      if (net.hasEmergencyValve) slots.push({ type: 'EMERGENCY' });
+      return slots;
+    }
+
+    getCurrentNavSlot() {
+      const slots = this.getNavSlots();
+      if (!slots.length) return null;
+      const idx = Math.max(0, Math.min(slots.length - 1, this.focusSlotIndex));
+      return slots[idx];
+    }
+
+    moveNavSlot(delta) {
+      const slots = this.getNavSlots();
+      if (!slots.length) return;
+      this.focusSlotIndex = (this.focusSlotIndex + delta + slots.length) % slots.length;
+      const slot = slots[this.focusSlotIndex];
+      if (slot.type === 'CHAMBER') {
+        this.game.selectedChamberIndex = slot.index;
+      }
+    }
+
+    _canvasCoords(evt) {
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = this.canvas.width / rect.width;
+      const scaleY = this.canvas.height / rect.height;
+      return {
+        x: (evt.clientX - rect.left) * scaleX,
+        y: (evt.clientY - rect.top) * scaleY
+      };
+    }
+
+    handlePointerMove(evt) {
+      const pt = this._canvasCoords(evt);
+      if (this.draggingChamber !== null) {
+        const dy = this.dragStartY - pt.y;
+        const stepDelta = Math.round(dy / 22);
+        this.game.setChamberValve(this.draggingChamber, this.dragStartValve + stepDelta);
+        return;
+      }
+
+      let found = null;
+      for (let i = this.hitRegions.length - 1; i >= 0; i--) {
+        const r = this.hitRegions[i];
+        if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+          found = r.id;
+          break;
+        }
+      }
+      this.hoverId = found;
+      this.canvas.style.cursor = found ? 'pointer' : 'default';
+    }
+
+    handlePointerDown(evt) {
+      const pt = this._canvasCoords(evt);
+      for (let i = this.hitRegions.length - 1; i >= 0; i--) {
+        const r = this.hitRegions[i];
+        if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+          if (r.type === 'VALVE_WHEEL') {
+            this.draggingChamber = r.chamberIndex;
+            this.dragStartY = pt.y;
+            this.dragStartValve = this.game.network.chambers[r.chamberIndex].valveLevel;
+            this.game.selectedChamberIndex = r.chamberIndex;
+            this.focusSlotIndex = r.chamberIndex;
+            return;
+          }
+          r.onClick();
+          return;
+        }
+      }
+    }
+
+    handlePointerUp() {
+      this.draggingChamber = null;
+    }
+
+    render(timeSec) {
+      const ctx = this.ctx;
+      const W = this.canvas.width;
+      const H = this.canvas.height;
+      this.hitRegions = [];
+
+      ctx.clearRect(0, 0, W, H);
+      this._drawConservatoryBackground(ctx, W, H, timeSec);
+
+      if (!this.game.network || !this.game.tide || !this.game.contamination) {
+        this._drawIdleShowcase(ctx, W, H, timeSec);
+        return;
+      }
+
+      this._drawTideAqueduct(ctx, W, H, timeSec);
+      this._drawCopperPipes(ctx, W, H, timeSec);
+      this._drawChambers(ctx, W, H, timeSec);
+      this._drawSpores(ctx);
+      this._drawManifoldDock(ctx, W, H);
+
+      if (this.game.status === 'VICTORY' && this.game.currentLevelId === 5) {
+        this._drawGrandVictoryEffects(ctx, W, H, timeSec);
+      }
+    }
+
+    _drawConservatoryBackground(ctx, W, H, t) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#1c3b28');
+      grad.addColorStop(0.65, '#13281b');
+      grad.addColorStop(1, '#0b1810');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sunbeam shafts through glass roof
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const bx = 140 + i * 260 + Math.sin(t * 0.25 + i) * 10;
+        const beam = ctx.createLinearGradient(bx, 0, bx + 110, H * 0.78);
+        beam.addColorStop(0, 'rgba(167, 211, 222, 0.085)');
+        beam.addColorStop(1, 'rgba(167, 211, 222, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 120, 0);
+        ctx.lineTo(bx + 240, H * 0.8);
+        ctx.lineTo(bx + 40, H * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Victorian greenhouse glass mullion ribs & arches
+      ctx.save();
+      ctx.strokeStyle = 'rgba(127, 163, 133, 0.16)';
+      ctx.lineWidth = 2;
+      const paneCount = 6;
+      const paneW = W / paneCount;
+      for (let i = 0; i <= paneCount; i++) {
+        const px = i * paneW;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, 470);
+        ctx.stroke();
+        if (i < paneCount) {
+          ctx.beginPath();
+          ctx.arc(px + paneW / 2, 95, paneW / 2, Math.PI, 0);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Distant greenhouse foliage silhouettes
+      ctx.save();
+      ctx.fillStyle = 'rgba(45, 90, 60, 0.28)';
+      for (const leaf of this.bgLeaves) {
+        ctx.save();
+        ctx.translate(leaf.x, leaf.y);
+        ctx.rotate(leaf.angle);
+        ctx.scale(leaf.scale, leaf.scale);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    _drawIdleShowcase(ctx, W, H, t) {
+      // Gentle decorative water wave when menu is open
+      ctx.save();
+      ctx.fillStyle = 'rgba(91, 154, 169, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 24) {
+        const y = 495 + Math.sin(x * 0.015 + t * 1.4) * 7;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawTideAqueduct(ctx, W, H, t) {
+      const tide = this.game.tide.getState();
+      const topY = 474;
+
+      // Glass channel border
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 24, 28, 0.85)';
+      ctx.fillRect(0, topY, W, H - topY);
+
+      ctx.strokeStyle = tide.warning ? COLORS.amber : COLORS.copper;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, topY);
+      ctx.lineTo(W, topY);
+      ctx.stroke();
+
+      // Animated water waves
+      const waveColor =
+        tide.phase === 'EBB' ? 'rgba(91, 154, 169, 0.42)' : 'rgba(224, 164, 75, 0.34)';
+      const deepColor =
+        tide.phase === 'EBB' ? 'rgba(45, 108, 128, 0.55)' : 'rgba(168, 110, 48, 0.42)';
+
+      const drawWave = (amp, freq, yOff, fill) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 18) {
+          const y =
+            topY +
+            yOff +
+            Math.sin(x * freq - this.game.tide.waveOffset * 0.03) * amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      drawWave(6, 0.018, 22, waveColor);
+      drawWave(4, 0.028, 36, deepColor);
+
+      // Directional current chevrons
+      ctx.fillStyle = 'rgba(244, 239, 230, 0.45)';
+      ctx.font = 'bold 15px Consolas, monospace';
+      ctx.textAlign = 'center';
+      const arrowChar = tide.direction < 0 ? '◀' : '▶';
+      const shift = ((this.game.tide.waveOffset * 0.7) % 140 + 140) % 140;
+      for (let x = -70 + shift; x < W + 70; x += 140) {
+        ctx.fillText(`${arrowChar} ${arrowChar}`, x, topY + 62);
+      }
+
+      // Aqueduct phase banner & countdown bar
+      const barW = 320;
+      const barX = W / 2 - barW / 2;
+      const barY = topY + 14;
+      const progress = 1 - Math.max(0, tide.phaseTimer) / Math.max(1, tide.phaseDuration);
+
+      roundRect(ctx, barX - 8, barY - 4, barW + 16, 30, 8);
+      ctx.fillStyle = 'rgba(12, 24, 18, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = tide.warning ? COLORS.amber : 'rgba(167, 211, 222, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.cream;
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      const label =
+        tide.phase === 'EBB' ? '◀ EBB CURRENT (LEFT)' : 'FLOOD CURRENT (RIGHT) ▶';
+      ctx.fillText(label, barX + 4, barY + 12);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = tide.warning ? COLORS.amber : COLORS.glassBright;
+      ctx.fillText(
+        tide.warning ? `SHIFT IN ${tide.phaseTimer.toFixed(1)}s!` : `${tide.phaseTimer.toFixed(1)}s`,
+        barX + barW - 4,
+        barY + 12
+      );
+
+      // Progress track
+      ctx.fillStyle = 'rgba(244, 239, 230, 0.16)';
+      ctx.fillRect(barX + 4, barY + 18, barW - 8, 4);
+      ctx.fillStyle = tide.phase === 'EBB' ? COLORS.glassBright : COLORS.amber;
+      ctx.fillRect(barX + 4, barY + 18, (barW - 8) * progress, 4);
+
+      // Flash overlay on tide reversal
+      if (tide.transitionFlash > 0) {
+        ctx.fillStyle = `rgba(167, 211, 222, ${tide.transitionFlash * 0.25})`;
+        ctx.fillRect(0, topY, W, H - topY);
+      }
+      ctx.restore();
+    }
+
+    _computeChamberLayout(W) {
+      const chambers = this.game.network.chambers;
+      const count = chambers.length;
+      let cardW = 290;
+      let gap = 70;
+      if (count === 1) {
+        cardW = 330;
+        gap = 0;
+      } else if (count === 2) {
+        cardW = 295;
+        gap = 96;
+      } else if (count === 3) {
+        cardW = 256;
+        gap = 54;
+      } else if (count >= 4) {
+        cardW = 224;
+        gap = 26;
+      }
+
+      const totalW = count * cardW + (count - 1) * gap;
+      const startX = (W - totalW) / 2;
+      const y = 50;
+      const h = 350;
+
+      const rects = [];
+      for (let i = 0; i < count; i++) {
+        rects.push({ x: startX + i * (cardW + gap), y, w: cardW, h });
+      }
+      this.game.chamberBounds = rects;
+      return rects;
+    }
+
+    _drawCopperPipes(ctx, W, H, t) {
+      const net = this.game.network;
+      if (!net.pipes.length) return;
+      const rects = this._computeChamberLayout(W);
+
+      ctx.save();
+      for (const [aIdx, bIdx] of net.pipes) {
+        const ra = rects[aIdx];
+        const rb = rects[bIdx];
+        if (!ra || !rb) continue;
+
+        const x1 = ra.x + ra.w - 4;
+        const x2 = rb.x + 4;
+        const pipeY = ra.y + 185;
+
+        // Copper outer pipe
+        ctx.strokeStyle = COLORS.copperDark;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(x1, pipeY);
+        ctx.lineTo(x2, pipeY);
+        ctx.stroke();
+
+        ctx.strokeStyle = COLORS.copper;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(x1, pipeY);
+        ctx.lineTo(x2, pipeY);
+        ctx.stroke();
+
+        // Flow indicators along pipe
+        const midX = (x1 + x2) / 2;
+        if (net.centralMode === 'ISOLATED') {
+          ctx.fillStyle = COLORS.red;
+          ctx.fillRect(midX - 4, pipeY - 9, 8, 18);
+        } else {
+          let dir = 0;
+          if (net.centralMode === 'BIAS_LEFT') dir = -1;
+          else if (net.centralMode === 'BIAS_RIGHT') dir = 1;
+          else {
+            const pa = net.chambers[aIdx].pressure;
+            const pb = net.chambers[bIdx].pressure;
+            dir = pb > pa + 1 ? -1 : pa > pb + 1 ? 1 : 0;
+          }
+          if (dir !== 0) {
+            const pulseOffset = ((t * 40 * dir) % 24 + 24) % 24;
+            ctx.fillStyle = COLORS.cream;
+            ctx.font = 'bold 11px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(dir > 0 ? '▶' : '◀', x1 + 10 + pulseOffset * 0.7, pipeY + 4);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawChambers(ctx, W, H, t) {
+      const rects = this._computeChamberLayout(W);
+      const chambers = this.game.network.chambers;
+      const slot = this.getCurrentNavSlot();
+
+      for (let i = 0; i < chambers.length; i++) {
+        const ch = chambers[i];
+        const r = rects[i];
+        const isSelected = slot && slot.type === 'CHAMBER' && slot.index === i;
+        this._drawSingleChamber(ctx, ch, r, i, isSelected, t);
+      }
+    }
+
+    _drawSingleChamber(ctx, ch, r, idx, isSelected, t) {
+      const status = ch.getStatus();
+      const cx = r.x + r.w / 2;
+
+      ctx.save();
+
+      // Containment Barrier outer aura if active
+      if (ch.barrierActive && !ch.sterilized) {
+        roundRect(ctx, r.x - 8, r.y - 8, r.w + 16, r.h + 16, 18);
+        ctx.fillStyle = 'rgba(91, 154, 169, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = COLORS.glassBright;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Main Chamber Frame
+      roundRect(ctx, r.x, r.y, r.w, r.h, 14);
+      ctx.fillStyle = 'rgba(16, 35, 24, 0.92)';
+      ctx.fill();
+
+      let borderColor = 'rgba(200, 122, 75, 0.55)';
+      if (status === 'HIGH_WARN' || status === 'CRITICAL') {
+        const pulse = 0.5 + 0.5 * Math.sin(ch.warningPulse);
+        borderColor = `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
+      } else if (status === 'STERILIZED') {
+        borderColor = COLORS.sageLight;
+      } else if (isSelected) {
+        borderColor = COLORS.amber;
+      }
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.stroke();
+
+      // Header row: Chamber label + specimen name + sequence badge
+      ctx.fillStyle = COLORS.cream;
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`CHAMBER ${ch.label}`, r.x + 12, r.y + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ch.sterilized ? COLORS.sageLight : COLORS.creamDark;
+      ctx.font = '11px Segoe UI, sans-serif';
+      ctx.fillText(ch.specimenName, r.x + r.w - 12, r.y + 20);
+
+      // Analog Pressure Gauge
+      this._drawGauge(ctx, ch, cx, r.y + 68, 42);
+
+      // Net pressure rate & Safe Range pill
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px Consolas, monospace';
+      const rateSign = ch.netRate >= 0 ? '+' : '';
+      const rateColor =
+        status === 'HIGH_WARN'
+          ? '#ff8f7c'
+          : status === 'SAFE'
+          ? COLORS.sageLight
+          : COLORS.glassBright;
+      ctx.fillStyle = rateColor;
+      ctx.fillText(
+        `${Math.round(ch.pressure)} kPa (${rateSign}${ch.netRate.toFixed(1)}/s)`,
+        cx,
+        r.y + 114
+      );
+
+      ctx.fillStyle = 'rgba(244, 239, 230, 0.72)';
+      ctx.font = '10px Segoe UI, sans-serif';
+      ctx.fillText(`Safe: ${ch.safeMin}–${ch.safeMax} kPa`, cx, r.y + 128);
+
+      // Glass Autoclave Cylinder (Pressed Flora Tray)
+      const cylX = r.x + 16;
+      const cylY = r.y + 136;
+      const cylW = r.w - 32;
+      const cylH = 104;
+
+      // Copper end-caps
+      ctx.fillStyle = COLORS.copperDark;
+      roundRect(ctx, cylX - 3, cylY - 4, cylW + 6, 8, 3);
+      ctx.fill();
+      roundRect(ctx, cylX - 3, cylY + cylH - 4, cylW + 6, 8, 3);
+      ctx.fill();
+
+      // Glass interior
+      roundRect(ctx, cylX, cylY + 3, cylW, cylH - 6, 8);
+      ctx.fillStyle = ch.sterilized
+        ? 'rgba(127, 163, 133, 0.24)'
+        : status === 'SAFE'
+        ? 'rgba(167, 211, 222, 0.16)'
+        : 'rgba(91, 154, 169, 0.09)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(167, 211, 222, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Sterilization fluid/glow fill
+      if (ch.sterilization > 0) {
+        const fillW = (cylW - 4) * ch.sterilization;
+        ctx.save();
+        roundRect(ctx, cylX + 2, cylY + 5, cylW - 4, cylH - 10, 6);
+        ctx.clip();
+        ctx.fillStyle = ch.sterilized
+          ? 'rgba(127, 163, 133, 0.34)'
+          : 'rgba(224, 164, 75, 0.22)';
+        ctx.fillRect(cylX + 2, cylY + 5, fillW, cylH - 10);
+        ctx.restore();
+      }
+
+      // Draw Pressed Botanical Specimen
+      this._drawSpecimen(ctx, ch.specimenType, cx, cylY + cylH / 2, ch.sterilized);
+
+      // Specular glass highlight
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cylX + 10, cylY + 12);
+      ctx.lineTo(cylX + 10, cylY + cylH - 12);
+      ctx.stroke();
+
+      // Status / Sequence / Exposed Badges inside Cylinder
+      if (!ch.sealed) {
+        roundRect(ctx, cx - 56, cylY + 10, 112, 22, 6);
+        ctx.fillStyle = 'rgba(201, 74, 56, 0.9)';
+        ctx.fill();
+        ctx.fillStyle = COLORS.cream;
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('EXPOSED! SEAL (E)', cx, cylY + 25);
+      } else if (ch.sequenceBlocked) {
+        roundRect(ctx, cx - 64, cylY + 10, 128, 20, 6);
+        ctx.fillStyle = 'rgba(224, 164, 75, 0.85)';
+        ctx.fill();
+        ctx.fillStyle = '#13281b';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`AWAITING STAGE ${ch.sequenceOrder - 1}`, cx, cylY + 24);
+      }
+
+      if (ch.sterilized) {
+        roundRect(ctx, cx - 52, cylY + cylH - 30, 104, 21, 6);
+        ctx.fillStyle = COLORS.botanicalGreen;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.sageLight;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.cream;
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STERILIZED ✓', cx, cylY + cylH - 16);
+      } else {
+        // Sterilization progress bar
+        const pBarW = cylW - 24;
+        const pBarX = cylX + 12;
+        const pBarY = cylY + cylH - 16;
+        ctx.fillStyle = 'rgba(13, 28, 19, 0.78)';
+        ctx.fillRect(pBarX, pBarY, pBarW, 7);
+        ctx.fillStyle = ch.isInSafeRange() && ch.sealed && !ch.sequenceBlocked ? COLORS.sageLight : COLORS.amber;
+        ctx.fillRect(pBarX, pBarY, pBarW * ch.sterilization, 7);
+
+        ctx.fillStyle = COLORS.cream;
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${Math.round(ch.sterilization * 100)}%`, cylX + cylW - 8, cylY + cylH - 22);
+      }
+
+      // Click cylinder to select or seal if exposed
+      this.hitRegions.push({
+        id: `cyl-${idx}`,
+        type: 'CYLINDER',
+        x: cylX,
+        y: cylY,
+        w: cylW,
+        h: cylH,
+        onClick: () => {
+          this.game.selectedChamberIndex = idx;
+          this.focusSlotIndex = idx;
+          if (!ch.sealed) this.game.sealChamber(idx);
+        }
+      });
+
+      // Steam particles rising from cylinder top
+      for (const p of ch.steamParticles) {
+        ctx.fillStyle = `rgba(244, 239, 230, ${Math.max(0, p.life / p.maxLife) * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(cx + p.dx, cylY + p.dy, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // VALVE CONTROL DECK
+      const deckY = r.y + 250;
+      const btnSize = 36;
+
+      // [-] Button
+      const minusX = r.x + 18;
+      this._drawButton(
+        ctx,
+        `minus-${idx}`,
+        minusX,
+        deckY + 6,
+        btnSize,
+        btnSize,
+        '−',
+        ch.valveLevel <= -2,
+        COLORS.glassBlue,
+        () => {
+          this.game.selectedChamberIndex = idx;
+          this.focusSlotIndex = idx;
+          this.game.adjustChamberValve(idx, -1);
+        }
+      );
+
+      // Rotary Copper Valve Wheel
+      this._drawValveWheel(ctx, ch, cx, deckY + 24, 21, idx);
+
+      // [+] Button
+      const plusX = r.x + r.w - 18 - btnSize;
+      this._drawButton(
+        ctx,
+        `plus-${idx}`,
+        plusX,
+        deckY + 6,
+        btnSize,
+        btnSize,
+        '+',
+        ch.valveLevel >= 2,
+        COLORS.copper,
+        () => {
+          this.game.selectedChamberIndex = idx;
+          this.focusSlotIndex = idx;
+          this.game.adjustChamberValve(idx, 1);
+        }
+      );
+
+      // Valve setting label
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px Consolas, monospace';
+      const valveNames = { '-2': 'VENT -2', '-1': 'BLEED -1', '0': 'HOLD 0', '1': 'FEED +1', '2': 'SURGE +2' };
+      ctx.fillStyle = ch.valveLevel > 0 ? COLORS.amber : ch.valveLevel < 0 ? COLORS.glassBright : COLORS.creamDark;
+      ctx.fillText(valveNames[String(ch.valveLevel)], cx, deckY + 58);
+
+      // Bottom action buttons: Vent / Seal + Optional Barrier
+      const actionY = deckY + 66;
+      const hasBarrier = this.game.network.hasBarriers;
+      const actionW = hasBarrier ? (r.w - 38) / 2 : r.w - 32;
+
+      if (!ch.sealed) {
+        this._drawButton(
+          ctx,
+          `seal-${idx}`,
+          r.x + 16,
+          actionY,
+          actionW,
+          26,
+          'Seal (E)',
+          false,
+          COLORS.amber,
+          () => this.game.sealChamber(idx),
+          11
+        );
+      } else {
+        const ventLabel = ch.ventCooldown > 0 ? `Vent ${ch.ventCooldown.toFixed(1)}s` : 'Vent (E)';
+        this._drawButton(
+          ctx,
+          `vent-${idx}`,
+          r.x + 16,
+          actionY,
+          actionW,
+          26,
+          ventLabel,
+          ch.ventCooldown > 0,
+          COLORS.glassBlue,
+          () => this.game.ventChamber(idx),
+          11
+        );
+      }
+
+      if (hasBarrier) {
+        const barLabel = ch.barrierActive ? 'Shield ON' : 'Shield OFF';
+        this._drawButton(
+          ctx,
+          `barrier-${idx}`,
+          r.x + 16 + actionW + 6,
+          actionY,
+          actionW,
+          26,
+          barLabel,
+          ch.sterilized,
+          ch.barrierActive ? COLORS.sageGreen : '#365042',
+          () => this.game.toggleBarrier(idx),
+          11
+        );
+      }
+
+      ctx.restore();
+    }
+
+    _drawGauge(ctx, ch, cx, cy, radius) {
+      const maxScale = 150;
+      const startAngle = Math.PI * 0.78;
+      const sweep = Math.PI * 1.44;
+
+      const angleFor = (val) => startAngle + (Math.max(0, Math.min(maxScale, val)) / maxScale) * sweep;
+
+      ctx.save();
+      // Copper outer ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.copperDark;
+      ctx.fill();
+
+      // Cream dial face
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.cream;
+      ctx.fill();
+
+      // Zone arcs
+      const drawZone = (v0, v1, color) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 6, angleFor(v0), angleFor(v1));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 7;
+        ctx.stroke();
+      };
+      drawZone(0, ch.safeMin, COLORS.glassBlue);
+      drawZone(ch.safeMin, ch.safeMax, COLORS.botanicalGreen);
+      drawZone(ch.safeMax, ch.criticalMax, COLORS.amber);
+      drawZone(ch.criticalMax, maxScale, COLORS.red);
+
+      // Tick marks
+      ctx.strokeStyle = '#334237';
+      ctx.lineWidth = 1.5;
+      for (let v = 0; v <= maxScale; v += 30) {
+        const a = angleFor(v);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (radius - 12), cy + Math.sin(a) * (radius - 12));
+        ctx.lineTo(cx + Math.cos(a) * (radius - 2), cy + Math.sin(a) * (radius - 2));
+        ctx.stroke();
+      }
+
+      // Needle
+      const nAngle = angleFor(ch.displayPressure);
+      ctx.strokeStyle = ch.pressure > ch.safeMax ? COLORS.red : '#1d2d22';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(nAngle) * (radius - 10), cy + Math.sin(nAngle) * (radius - 10));
+      ctx.stroke();
+
+      // Center brass pin
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.copper;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawValveWheel(ctx, ch, cx, cy, r, idx) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ch.valveAngle);
+
+      ctx.strokeStyle = COLORS.copper;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let s = 0; s < 4; s++) {
+        const a = (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.stroke();
+      }
+
+      // Indicator spoke
+      ctx.fillStyle = COLORS.amber;
+      ctx.beginPath();
+      ctx.arc(0, -r + 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.cream;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      this.hitRegions.push({
+        id: `wheel-${idx}`,
+        type: 'VALVE_WHEEL',
+        chamberIndex: idx,
+        x: cx - r - 4,
+        y: cy - r - 4,
+        w: (r + 4) * 2,
+        h: (r + 4) * 2,
+        onClick: () => {}
+      });
+    }
+
+    _drawButton(ctx, id, x, y, w, h, label, disabled, bgColor, onClick, fontSize = 18) {
+      const hovered = this.hoverId === id && !disabled;
+      ctx.save();
+      roundRect(ctx, x, y, w, h, 7);
+      ctx.fillStyle = disabled ? 'rgba(60, 75, 65, 0.45)' : bgColor;
+      ctx.fill();
+      ctx.strokeStyle = hovered ? COLORS.cream : 'rgba(244, 239, 230, 0.32)';
+      ctx.lineWidth = hovered ? 2 : 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = disabled ? 'rgba(244, 239, 230, 0.45)' : COLORS.cream;
+      ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+      ctx.restore();
+
+      if (!disabled) {
+        this.hitRegions.push({
+          id,
+          type: 'BUTTON',
+          x,
+          y,
+          w,
+          h,
+          onClick
+        });
+      }
+    }
+
+    _drawSpecimen(ctx, type, cx, cy, sterilized) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const leafColor = sterilized ? '#a9d6ae' : COLORS.sageGreen;
+      const accentColor = sterilized ? '#f3cb78' : COLORS.copperBright;
+
+      // Stem
+      ctx.strokeStyle = '#6c8d6f';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 26);
+      ctx.quadraticCurveTo(3, 0, 0, -24);
+      ctx.stroke();
+
+      if (type === 'fern') {
+        ctx.fillStyle = leafColor;
+        for (let i = -3; i <= 3; i++) {
+          const y = i * 6.5;
+          const len = 24 - Math.abs(i) * 4;
+          ctx.beginPath();
+          ctx.ellipse(-len * 0.55, y, len * 0.5, 3.2, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(len * 0.55, y, len * 0.5, 3.2, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === 'rose' || type === 'camellia') {
+        ctx.fillStyle = leafColor;
+        ctx.beginPath();
+        ctx.ellipse(-12, 12, 9, 4.5, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(12, 8, 9, 4.5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = type === 'rose' ? '#d4746a' : '#e6a89c';
+        for (let p = 0; p < 5; p++) {
+          const a = (p * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 8, -10 + Math.sin(a) * 8, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.arc(0, -10, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'lavender') {
+        ctx.fillStyle = '#9b89c9';
+        for (let i = 0; i < 6; i++) {
+          const y = -22 + i * 5;
+          ctx.beginPath();
+          ctx.arc(-3.5, y, 3.2, 0, Math.PI * 2);
+          ctx.arc(3.5, y + 2, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === 'ginkgo') {
+        ctx.fillStyle = '#d8b75a';
+        ctx.beginPath();
+        ctx.moveTo(0, 6);
+        ctx.arc(0, -12, 22, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.closePath();
+        ctx.fill();
+      } else if (type === 'orchid' || type === 'lotus') {
+        ctx.fillStyle = type === 'lotus' ? '#f0e2d0' : '#c694d4';
+        for (let p = -2; p <= 2; p++) {
+          ctx.beginPath();
+          ctx.ellipse(p * 6, -10 + Math.abs(p) * 2, 6, 14, p * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.arc(0, -8, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Eucalyptus
+        ctx.fillStyle = '#7bb0a6';
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.arc(i % 2 === 0 ? -9 : 9, i * 8, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawSpores(ctx) {
+      const contam = this.game.contamination;
+      ctx.save();
+      for (const s of contam.spores) {
+        const g = ctx.createRadialGradient(s.x, s.y, 0.5, s.x, s.y, s.r * 2.2);
+        g.addColorStop(0, `rgba(244, 210, 118, ${s.alpha})`);
+        g.addColorStop(1, 'rgba(224, 164, 75, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const d of contam.deflections) {
+        ctx.strokeStyle = `rgba(167, 211, 222, ${d.life * 2})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, (0.5 - d.life) * 28 + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawManifoldDock(ctx, W, H) {
+      const net = this.game.network;
+      if (!net.hasCentralValve && !net.hasEmergencyValve && !net.hasBarriers) return;
+
+      const dockY = 410;
+      const dockH = 52;
+      const slot = this.getCurrentNavSlot();
+
+      ctx.save();
+      roundRect(ctx, 26, dockY, W - 52, dockH, 12);
+      ctx.fillStyle = 'rgba(13, 28, 19, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(200, 122, 75, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      let curX = 42;
+
+      if (net.hasCentralValve) {
+        const isCentralFocused = slot && slot.type === 'CENTRAL';
+        ctx.fillStyle = isCentralFocused ? COLORS.amber : COLORS.cream;
+        ctx.font = 'bold 11px Segoe UI, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('CENTRAL REGULATOR:', curX, dockY + 29);
+        curX += 132;
+
+        const modes = [
+          { id: 'ISOLATED', label: 'ISOLATED' },
+          { id: 'EQUALIZE', label: 'EQUALIZE' },
+          { id: 'BIAS_LEFT', label: 'BIAS ◀' },
+          { id: 'BIAS_RIGHT', label: 'BIAS ▶' }
+        ];
+        for (const m of modes) {
+          const active = net.centralMode === m.id;
+          this._drawButton(
+            ctx,
+            `central-${m.id}`,
+            curX,
+            dockY + 11,
+            82,
+            30,
+            m.label,
+            false,
+            active ? COLORS.copper : '#244530',
+            () => this.game.setCentralMode(m.id),
+            11
+          );
+          curX += 88;
+        }
+      }
+
+      if (net.hasBarriers) {
+        ctx.fillStyle = COLORS.glassBright;
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `SHIELDS: ${net.getActiveBarrierCount()} / ${net.maxActiveBarriers} ACTIVE`,
+          curX + 12,
+          dockY + 30
+        );
+      }
+
+      if (net.hasEmergencyValve) {
+        const isEmergFocused = slot && slot.type === 'EMERGENCY';
+        const btnW = 210;
+        const bx = W - 42 - btnW;
+        const cooling = net.emergencyCooldown > 0;
+        const label = cooling
+          ? `EMERGENCY VENT (${net.emergencyCooldown.toFixed(1)}s)`
+          : 'EMERGENCY BLOW-OFF (-26 kPa)';
+        if (isEmergFocused) {
+          roundRect(ctx, bx - 4, dockY + 7, btnW + 8, 38, 9);
+          ctx.strokeStyle = COLORS.amber;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        this._drawButton(
+          ctx,
+          'emergency-release',
+          bx,
+          dockY + 11,
+          btnW,
+          30,
+          label,
+          cooling,
+          COLORS.red,
+          () => this.game.triggerEmergencyRelease(),
+          11
+        );
+      }
+
+      ctx.restore();
+    }
+
+    _drawGrandVictoryEffects(ctx, W, H, t) {
+      ctx.save();
+      for (const p of this.game.grandVictoryParticles) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
+  const root = (global.Herbarium = global.Herbarium || {});
+  root.ConservatoryRenderer = ConservatoryRenderer;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { ConservatoryRenderer };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1364: Herbarium Autoclave</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Conservatory Header / In-Game HUD -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Conservatory HUD">
+      <div class="hud-group hud-level">
+        <span id="hud-level-badge" class="badge badge-copper">L1</span>
+        <div class="hud-title-wrap">
+          <div id="hud-level-title" class="hud-title">Botanical Initiation</div>
+          <div id="hud-objective" class="hud-subtitle">Sterilize all trays safely.</div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-telemetry">
+        <div class="telemetry-card" id="hud-tide-card">
+          <div class="telemetry-label">Tide Current</div>
+          <div class="telemetry-row">
+            <span id="hud-tide-phase" class="tide-pill ebb">EBB ◀</span>
+            <span id="hud-tide-timer" class="mono-val">22.0s</span>
+          </div>
+        </div>
+
+        <div class="telemetry-card" id="hud-contam-card">
+          <div class="telemetry-label">Spore Contamination</div>
+          <div class="contam-bar-wrap">
+            <div class="contam-track">
+              <div id="hud-contam-fill" class="contam-fill" style="width: 0%"></div>
+            </div>
+            <span id="hud-contam-val" class="mono-val">0%</span>
+          </div>
+        </div>
+
+        <div class="telemetry-card" id="hud-timer-card">
+          <div class="telemetry-label">Window</div>
+          <div id="hud-time-val" class="mono-val timer-val">--:--</div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↺</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="stage-container">
+      <canvas id="game-canvas" width="1100" height="580" aria-label="Herbarium Autoclave Conservatory"></canvas>
+
+      <!-- Hint Banner -->
+      <div id="hint-banner" class="hint-banner hidden" role="status">
+        <span class="hint-icon">🌿</span>
+        <span id="hint-text">Adjust valves to reach safe pressure.</span>
+      </div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section id="screen-menu" class="overlay-screen active" aria-label="Main Menu">
+        <div class="glass-panel menu-panel">
+          <div class="specimen-crest">G1364 · BOTANICAL LABORATORY</div>
+          <h1 class="game-logo">Herbarium Autoclave</h1>
+          <p class="menu-tagline">
+            Regulate interconnected glass-conservatory pressure chambers, adapt to alternating tidal currents, and shield pressed-flora specimens from spore drift.
+          </p>
+
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary">Play Conservatory</button>
+            <button id="btn-levels" class="btn btn-secondary">Level Selection</button>
+            <button id="btn-howto" class="btn btn-secondary">How to Play</button>
+            <button id="btn-settings" class="btn btn-secondary">Settings</button>
+          </div>
+
+          <div class="menu-footer">
+            <button id="btn-menu-sound" class="pill-btn">Sound: ON</button>
+            <span id="menu-progress-summary" class="progress-summary">0 / 5 Protocols Completed</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECTION OVERLAY -->
+      <section id="screen-levels" class="overlay-screen" aria-label="Level Selection">
+        <div class="glass-panel wide-panel">
+          <div class="panel-header">
+            <div>
+              <div class="specimen-crest">CONSERVATORY PROTOCOLS</div>
+              <h2>Select Chamber Level</h2>
+            </div>
+            <button id="btn-levels-back" class="btn btn-ghost">Back</button>
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY OVERLAY -->
+      <section id="screen-howto" class="overlay-screen" aria-label="How to Play">
+        <div class="glass-panel wide-panel howto-panel">
+          <div class="panel-header">
+            <div>
+              <div class="specimen-crest">LABORATORY MANUAL</div>
+              <h2>How to Play</h2>
+            </div>
+            <button id="btn-howto-back" class="btn btn-ghost">Back</button>
+          </div>
+
+          <div class="howto-grid">
+            <div class="howto-card">
+              <h3>1. Autoclave Pressure</h3>
+              <p>Each chamber holds a pressed botanical tray with a green <strong>Safe Range</strong>. Set intake/bleed valves (<code>-2</code> to <code>+2</code>) to hold pressure in the green zone until sterilization reaches 100%. Exceeding critical red pressure causes rupture.</p>
+            </div>
+            <div class="howto-card">
+              <h3>2. Ebb &amp; Flood Tides</h3>
+              <p>Conservatory tides alternate between <strong>EBB ◀</strong> and <strong>FLOOD ▶</strong>, reversing pressure drifts on chambers and shifting spore wind direction. Watch the countdown and rebalance valves as tides flip.</p>
+            </div>
+            <div class="howto-card">
+              <h3>3. Spores &amp; Containment</h3>
+              <p>Unsterilized trays—especially <strong>Exposed</strong> ones—accumulate spore contamination. Seal exposed trays immediately and move <strong>Containment Barriers</strong> onto lanes facing incoming spores.</p>
+            </div>
+            <div class="howto-card">
+              <h3>4. Central Manifold &amp; Emergency</h3>
+              <p>In linked chambers, switch the <strong>Central Regulator</strong> (<code>ISOLATED</code>, <code>EQUALIZE</code>, <code>BIAS LEFT/RIGHT</code>) to route pressure across pipes. Use <strong>Steam Vent</strong> or <strong>Emergency Release</strong> to dump sudden surges.</p>
+            </div>
+          </div>
+
+          <div class="controls-strip">
+            <strong>Controls:</strong>
+            <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Select chamber or control</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> / <kbd>W</kbd><kbd>S</kbd> Adjust valve</span>
+            <span><kbd>Space</kbd> Activate focused control</span>
+            <span><kbd>E</kbd> Seal tray / Vent steam</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Esc</kbd> Pause</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS OVERLAY -->
+      <section id="screen-settings" class="overlay-screen" aria-label="Settings">
+        <div class="glass-panel narrow-panel">
+          <div class="panel-header">
+            <div>
+              <div class="specimen-crest">PREFERENCES</div>
+              <h2>Settings</h2>
+            </div>
+            <button id="btn-settings-back" class="btn btn-ghost">Back</button>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Audio Effects</span>
+              <input id="setting-sound" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Master Volume</span>
+              <input id="setting-volume" type="range" min="0" max="100" value="60" />
+            </label>
+            <label class="setting-row">
+              <span>Show Conservatory Hints</span>
+              <input id="setting-hints" type="checkbox" checked />
+            </label>
+            <div class="setting-row">
+              <span>Saved Progression</span>
+              <button id="btn-reset-progress" class="btn btn-danger-outline">Reset Progress</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="overlay-screen" aria-label="Paused">
+        <div class="glass-panel narrow-panel">
+          <div class="specimen-crest">CYCLE SUSPENDED</div>
+          <h2>Protocol Paused</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary">Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+            <button id="btn-pause-howto" class="btn btn-secondary">How to Play</button>
+            <button id="btn-pause-levels" class="btn btn-ghost">Level Selection</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY OVERLAY -->
+      <section id="screen-victory" class="overlay-screen" aria-label="Level Complete">
+        <div class="glass-panel narrow-panel victory-panel">
+          <div id="victory-crest" class="specimen-crest">STERILIZATION VERIFIED</div>
+          <h2 id="victory-title">Protocol Complete</h2>
+          <p id="victory-subtitle" class="menu-tagline">All botanical specimens preserved.</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Trays Sterilized</div>
+              <div id="stat-trays" class="stat-value">1 / 1</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Completion Time</div>
+              <div id="stat-time" class="stat-value">00:18</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Peak Contamination</div>
+              <div id="stat-contam" class="stat-value">12%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Rating</div>
+              <div id="stat-rating" class="stat-value rating-badge">S</div>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="btn btn-primary">Next Level</button>
+            <button id="btn-victory-replay" class="btn btn-secondary">Replay Level</button>
+            <button id="btn-victory-levels" class="btn btn-ghost">Level Selection</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="screen-gameover" class="overlay-screen" aria-label="Protocol Failed">
+        <div class="glass-panel narrow-panel gameover-panel">
+          <div class="specimen-crest danger-crest">CONTAINMENT BREACH</div>
+          <h2>Protocol Failed</h2>
+          <p id="gameover-reason" class="gameover-reason">Critical pressure exceeded.</p>
+          <div class="menu-buttons">
+            <button id="btn-retry" class="btn btn-primary">Retry Protocol (R)</button>
+            <button id="btn-gameover-levels" class="btn btn-ghost">Level Selection</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/tideSystem.js"></script>
+  <script defer src="js/contamination.js"></script>
+  <script defer src="js/autoclave.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
