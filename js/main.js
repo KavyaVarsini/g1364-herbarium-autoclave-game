@@ -165,6 +165,22 @@
       });
     }
 
+    function syncCanvasSize() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isCompactViewport = window.innerWidth <= 780 || rect.width < 720;
+
+      if (!isCompactViewport) {
+        renderer.setViewportSize(1100, 580, dpr);
+        return;
+      }
+
+      const logicalW = rect.width < 520 ? 420 : Math.round(rect.width);
+      const logicalH = Math.max(460, Math.round(logicalW * (rect.height / Math.max(1, rect.width))));
+      renderer.setViewportSize(logicalW, logicalH, dpr);
+    }
+
     function launchLevel(levelId) {
       audio.ensureContext();
       hideAllScreens();
@@ -178,6 +194,7 @@
       els.hudObjective.textContent = cfg.objective;
 
       updateHintBanner();
+      syncCanvasSize();
       updateHUD();
     }
 
@@ -389,13 +406,36 @@
       showScreen('levels');
     });
 
-    // Canvas Pointer Controls
-    canvas.addEventListener('mousemove', (e) => renderer.handlePointerMove(e));
-    canvas.addEventListener('mousedown', (e) => {
-      audio.ensureContext();
-      renderer.handlePointerDown(e);
-    });
-    window.addEventListener('mouseup', () => renderer.handlePointerUp());
+    // Canvas Pointer & Touch Controls
+    if (window.PointerEvent) {
+      canvas.addEventListener('pointermove', (e) => renderer.handlePointerMove(e));
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.ensureContext();
+        renderer.handlePointerDown(e);
+        if (renderer.draggingChamber !== null && canvas.setPointerCapture) {
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch (_) {
+            // Ignore synthetic events without active pointerId
+          }
+        }
+      });
+      window.addEventListener('pointerup', () => renderer.handlePointerUp());
+      window.addEventListener('pointercancel', () => renderer.handlePointerUp());
+    } else {
+      canvas.addEventListener('mousemove', (e) => renderer.handlePointerMove(e));
+      canvas.addEventListener('mousedown', (e) => {
+        audio.ensureContext();
+        renderer.handlePointerDown(e);
+      });
+      window.addEventListener('mouseup', () => renderer.handlePointerUp());
+    }
+
+    window.addEventListener('resize', syncCanvasSize);
+    if (typeof ResizeObserver === 'function') {
+      const canvasResizeObserver = new ResizeObserver(() => syncCanvasSize());
+      canvasResizeObserver.observe(canvas);
+    }
 
     // Keyboard Controls
     window.addEventListener('keydown', (e) => {
@@ -479,6 +519,7 @@
     syncSoundUI();
     refreshMenuSummary();
     showScreen('menu');
+    syncCanvasSize();
 
     // Main Animation Loop
     let lastTs = performance.now();
