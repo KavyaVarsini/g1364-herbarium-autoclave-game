@@ -59,6 +59,7 @@ node --test tests/game.test.js
 ## Onboarding & Mobile Support
 
 - **5-Step Site Briefing**: An interactive pre-game tutorial runs automatically before Level 1 on a first playthrough (and can be replayed anytime from **Site Briefing (Tutorial)** on the Main Menu or **`?`** in the HUD). It spotlights live HUD and canvas components—including an interactive Valve Control Deck step—while freezing simulation timers until gameplay begins.
+- **Level 3 & Level 4 Mechanic Spotlights**: Quick first-visit spotlights automatically introduce new mechanics when reaching **Level 3** (live interactive **Central Regulator** modes on the Manifold Dock) and **Level 4** (**Containment Barriers**, **Stage Sequence Locks**, and **Emergency Blow-Off**), and can be replayed on those levels via **`?`** in the HUD.
 - **Responsive Mobile & Portrait Workspace**: Adapts automatically for narrow/portrait screens with a 2-row HUD, non-overlapping hint banner, 2×2 compact chamber grid with stepped copper pipes on multi-chamber levels, HiDPI canvas scaling, and unified Pointer Events for touch taps and rotary valve wheel dragging.
 - **Offline PWA & Home-Screen Install**: Includes `manifest.json`, `sw.js`, `favicon.svg`, and `icons/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) for installing as a standalone, offline-ready mobile web app.
 
