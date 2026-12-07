@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a3324" />
+      <stop offset="100%" stop-color="#0e1d14" />
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e39a6c" />
+      <stop offset="100%" stop-color="#a85b2e" />
+    </linearGradient>
+    <clipPath id="badge-clip">
+      <rect x="3.5" y="3.5" width="57" height="57" rx="11.5" />
+    </clipPath>
+  </defs>
+
+  <!-- Dark rounded-square badge -->
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="url(#bg)" stroke="#3e614b" stroke-width="2.5" />
+
+  <!-- Top Pressure Gauge -->
+  <circle cx="32" cy="17" r="10.5" fill="#9a5228" />
+  <circle cx="32" cy="17" r="8.5" fill="#f4efe6" />
+  <!-- Gauge safe/warn arcs -->
+  <path d="M 25.8 20.5 A 7 7 0 0 1 28.5 11.2" fill="none" stroke="#5b9aa9" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M 28.5 11.2 A 7 7 0 0 1 36.2 11.5" fill="none" stroke="#3c9458" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M 36.2 11.5 A 7 7 0 0 1 38.4 20.3" fill="none" stroke="#d94f3d" stroke-width="2.6" stroke-linecap="round" />
+  <!-- Needle -->
+  <line x1="32" y1="17" x2="32.5" y2="10.5" stroke="#182b20" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="32" cy="17" r="2.2" fill="#c87a4b" />
+
+  <!-- Glass Autoclave Cylinder -->
+  <rect x="15" y="27.5" width="34" height="23" rx="4" fill="#1b3e3b" stroke="#7ec1d1" stroke-width="2" />
+  <!-- Copper top & bottom end-caps -->
+  <rect x="13" y="25.5" width="38" height="4.5" rx="2" fill="url(#copper)" />
+  <rect x="13" y="48.5" width="38" height="4.5" rx="2" fill="url(#copper)" />
+
+  <!-- Pressed Botanical Fern Specimen inside cylinder -->
+  <line x1="32" y1="46.5" x2="32" y2="31.5" stroke="#bfe6c2" stroke-width="2" stroke-linecap="round" />
+  <ellipse cx="26.5" cy="42.5" rx="4.5" ry="2.1" transform="rotate(-22 26.5 42.5)" fill="#8ad493" />
+  <ellipse cx="37.5" cy="42.5" rx="4.5" ry="2.1" transform="rotate(22 37.5 42.5)" fill="#8ad493" />
+  <ellipse cx="27.5" cy="37.5" rx="4" ry="1.9" transform="rotate(-22 27.5 37.5)" fill="#9ce0a4" />
+  <ellipse cx="36.5" cy="37.5" rx="4" ry="1.9" transform="rotate(22 36.5 37.5)" fill="#9ce0a4" />
+  <ellipse cx="32" cy="32.5" rx="2.4" ry="3.2" fill="#b4ecc0" />
+
+  <!-- Bottom Tide Current Bar clipped cleanly inside badge -->
+  <g clip-path="url(#badge-clip)">
+    <path d="M 2 55 Q 17 52 32 55 T 62 55 L 62 62 L 2 62 Z" fill="#4f95a6" />
+  </g>
+</svg>
