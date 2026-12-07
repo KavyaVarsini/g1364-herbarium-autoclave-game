@@ -14,8 +14,14 @@ Control interconnected pressed-flora autoclave chambers inside Victorian botanic
 
 ```text
 g1364-herbarium-autoclave/
-├── index.html            # Game shell, HUD, and overlay screens
-├── style.css             # Botanical laboratory theme and responsive layout
+├── index.html            # Game shell, HUD, Site Briefing overlay, and menu screens
+├── style.css             # Botanical laboratory theme, responsive mobile layout, spotlight UI
+├── favicon.svg           # Rounded-square botanical autoclave SVG icon
+├── manifest.json         # Web app manifest for standalone mobile home-screen install
+├── icons/
+│   ├── apple-touch-icon.png  # 180×180 iOS home-screen icon
+│   ├── icon-192.png          # 192×192 PWA icon
+│   └── icon-512.png          # 512×512 PWA icon
 ├── js/
 │   ├── audio.js          # Web Audio API procedural sound synthesis
 │   ├── autoclave.js      # Chamber physics, valve rates, pipes, barriers, emergency vent
@@ -23,8 +29,8 @@ g1364-herbarium-autoclave/
 │   ├── tideSystem.js     # Alternating Ebb / Flood tidal current simulation
 │   ├── levels.js         # Progressive 5-level definitions
 │   ├── game.js           # Core game controller, win/loss detection, ratings
-│   ├── ui.js             # HTML5 Canvas conservatory renderer & pointer hit-testing
-│   └── main.js           # Animation loop, DOM bindings, keyboard input, progression
+│   ├── ui.js             # Responsive HTML5 Canvas renderer & pointer hit-testing
+│   └── main.js           # Animation loop, Site Briefing tutorial, DOM/touch/keyboard bindings
 ├── tests/
 │   └── game.test.js      # Automated Node.js simulation & solvability tests
 └── README.md
@@ -49,15 +55,23 @@ node --test tests/game.test.js
 
 ---
 
+## Onboarding & Mobile Support
+
+- **5-Step Site Briefing**: An interactive pre-game tutorial runs automatically before Level 1 on a first playthrough (and can be replayed anytime from **Site Briefing (Tutorial)** on the Main Menu or **`?`** in the HUD). It spotlights live HUD and canvas components—including an interactive Valve Control Deck step—while freezing simulation timers until gameplay begins.
+- **Responsive Mobile & Portrait Workspace**: Adapts automatically for narrow/portrait screens with a 2-row HUD, non-overlapping hint banner, 2×2 compact chamber grid with stepped copper pipes on multi-chamber levels, HiDPI canvas scaling, and unified Pointer Events for touch taps and rotary valve wheel dragging.
+- **Home-Screen Install**: Includes `manifest.json`, `favicon.svg`, and `icons/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) for installing as a standalone mobile web app.
+
+---
+
 ## Controls
 
-### Mouse
-- **Click `-` / `+` buttons** or **click/drag rotary copper valve wheels** to adjust chamber valve rates (`-2`, `-1`, `0`, `+1`, `+2`).
-- **Click cylinder / `Seal (E)`** on exposed trays to seal them before sterilizing.
-- **Click `Vent (E)`** to release `-18 kPa` of steam pressure on a chamber.
-- **Click `Shield ON/OFF`** (Levels 4–5) to move Containment Barriers onto exposed lanes.
-- **Click Central Regulator modes** (`ISOLATED`, `EQUALIZE`, `BIAS ◀`, `BIAS ▶`) on linked levels (Levels 3 & 5).
-- **Click `EMERGENCY BLOW-OFF`** (Levels 4–5) for a `-26 kPa` conservatory-wide pressure dump.
+### Mouse & Touch
+- **Tap / Click `-` / `+` buttons** or **drag rotary copper valve wheels** to adjust chamber valve rates (`-2`, `-1`, `0`, `+1`, `+2`).
+- **Tap / Click cylinder / `Seal (E)`** on exposed trays to seal them before sterilizing.
+- **Tap / Click `Vent (E)`** to release `-18 kPa` of steam pressure on a chamber.
+- **Tap / Click `Shield ON/OFF`** (Levels 4–5) to move Containment Barriers onto exposed lanes.
+- **Tap / Click Central Regulator modes** (`ISOLATED`, `EQUALIZE`, `BIAS ◀`, `BIAS ▶`) on linked levels (Levels 3 & 5).
+- **Tap / Click `EMERGENCY BLOW-OFF`** (Levels 4–5) for a `-26 kPa` conservatory-wide pressure dump.
 
 ### Keyboard
 - **`←` / `→` or `A` / `D`**: Navigate across chambers and console controls (or `1`–`4` for chambers)
