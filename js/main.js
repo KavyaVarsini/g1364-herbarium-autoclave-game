@@ -898,6 +898,18 @@
     showScreen('menu');
     syncCanvasSize();
 
+    // Register offline PWA Service Worker on HTTP(S) origins
+    if (
+      'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1')
+    ) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration errors in restricted modes
+      });
+    }
+
     // Main Animation Loop
     let lastTs = performance.now();
     let hudTick = 0;
