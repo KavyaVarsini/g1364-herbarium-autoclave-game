@@ -44,6 +44,7 @@
       </div>
 
       <div class="hud-group hud-actions">
+        <button id="btn-hud-briefing" class="icon-btn" title="Site Briefing Tutorial" aria-label="Site Briefing">?</button>
         <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↺</button>
         <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">⏸</button>
@@ -71,6 +72,7 @@
 
           <div class="menu-buttons">
             <button id="btn-play" class="btn btn-primary">Play Conservatory</button>
+            <button id="btn-briefing" class="btn btn-secondary">Site Briefing (Tutorial)</button>
             <button id="btn-levels" class="btn btn-secondary">Level Selection</button>
             <button id="btn-howto" class="btn btn-secondary">How to Play</button>
             <button id="btn-settings" class="btn btn-secondary">Settings</button>
@@ -232,6 +234,30 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- SITE BRIEFING (5-STEP INTERACTIVE PRE-GAME TUTORIAL) -->
+  <div id="briefing-overlay" class="briefing-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
+    <div id="briefing-block-top" class="briefing-blocker"></div>
+    <div id="briefing-block-right" class="briefing-blocker"></div>
+    <div id="briefing-block-bottom" class="briefing-blocker"></div>
+    <div id="briefing-block-left" class="briefing-blocker"></div>
+    <div id="briefing-spotlight" class="briefing-spotlight" aria-hidden="true"></div>
+
+    <div id="briefing-card" class="briefing-card">
+      <div class="briefing-top-row">
+        <span id="briefing-kicker" class="specimen-crest">SITE BRIEFING · STEP 1 OF 5</span>
+        <button id="btn-briefing-skip" class="briefing-skip-btn" type="button">Skip</button>
+      </div>
+      <h3 id="briefing-title" class="briefing-title">Autoclave Pressure Gauge</h3>
+      <p id="briefing-body" class="briefing-body"></p>
+      <div id="briefing-interactive-pill" class="briefing-interactive-pill hidden"></div>
+      <div id="briefing-dots" class="briefing-dots" aria-hidden="true"></div>
+      <div class="briefing-actions">
+        <button id="btn-briefing-prev" class="btn btn-ghost briefing-nav-btn" type="button">← Back</button>
+        <button id="btn-briefing-next" class="btn btn-primary briefing-nav-btn" type="button">Next →</button>
+      </div>
+    </div>
   </div>
 
   <script defer src="js/audio.js"></script>

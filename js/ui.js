@@ -45,7 +45,23 @@
       this.draggingChamber = null;
       this.dragStartY = 0;
       this.dragStartValve = 0;
+      this.briefingRegions = { gauge: null, cylinder: null, valveDeck: null, aqueduct: null };
       this.bgLeaves = this._generateBgLeaves(this.logicalWidth);
+    }
+
+    getCanvasRegionRect(key) {
+      const reg = this.briefingRegions && this.briefingRegions[key];
+      if (!reg) return null;
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const sx = rect.width / this.logicalWidth;
+      const sy = rect.height / this.logicalHeight;
+      return {
+        left: rect.left + reg.x * sx,
+        top: rect.top + reg.y * sy,
+        width: reg.w * sx,
+        height: reg.h * sy
+      };
     }
 
     setViewportSize(logicalW, logicalH, dpr = 1) {
@@ -406,6 +422,13 @@
       ctx.fillRect(barX + 4, trackY, barW - 8, 4);
       ctx.fillStyle = tide.phase === 'EBB' ? COLORS.glassBright : COLORS.amber;
       ctx.fillRect(barX + 4, trackY, (barW - 8) * progress, 4);
+
+      this.briefingRegions.aqueduct = {
+        x: barX - 10,
+        y: barY - 6,
+        w: barW + 20,
+        h: barH + 4
+      };
 
       // Flash overlay on tide reversal
       if (tide.transitionFlash > 0) {
@@ -914,6 +937,29 @@
         );
       }
 
+      if (idx === 0) {
+        this.briefingRegions.gauge = {
+          x: cx - gaugeR - 14,
+          y: gaugeY - gaugeR - 8,
+          w: (gaugeR + 14) * 2 + 24,
+          h: gaugeR * 2 + 46
+        };
+        // Center gauge box symmetrically around cx
+        this.briefingRegions.gauge.x = cx - this.briefingRegions.gauge.w / 2;
+        this.briefingRegions.cylinder = {
+          x: cylX - 6,
+          y: cylY - 6,
+          w: cylW + 12,
+          h: cylH + 12
+        };
+        this.briefingRegions.valveDeck = {
+          x: r.x + 8,
+          y: deckY,
+          w: r.w - 16,
+          h: actionY + actionH - deckY + 6
+        };
+      }
+
       ctx.restore();
     }
 
@@ -1207,6 +1253,27 @@
           () => this.game.toggleBarrier(idx),
           10.5
         );
+      }
+
+      if (idx === 0) {
+        this.briefingRegions.gauge = {
+          x: r.x + 4,
+          y: upperY - 2,
+          w: r.w * 0.46,
+          h: gaugeR * 2 + 42
+        };
+        this.briefingRegions.cylinder = {
+          x: cylX - 4,
+          y: cylY - 4,
+          w: cylW + 8,
+          h: cylH + 8
+        };
+        this.briefingRegions.valveDeck = {
+          x: r.x + 6,
+          y: deckY - 4,
+          w: r.w - 12,
+          h: actionY + actionH - deckY + 8
+        };
       }
 
       ctx.restore();
