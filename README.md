@@ -28,7 +28,7 @@ g1364-herbarium-autoclave/
 │   ├── autoclave.js      # Chamber physics, valve rates, pipes, barriers, emergency vent
 │   ├── contamination.js  # Floating spore particles and contamination model
 │   ├── tideSystem.js     # Alternating Ebb / Flood tidal current simulation
-│   ├── levels.js         # Progressive 5-level definitions
+│   ├── levels.js         # Progressive 6-level definitions & 17-specimen Codex catalog
 │   ├── game.js           # Core game controller, win/loss detection, ratings
 │   ├── ui.js             # Responsive HTML5 Canvas renderer & pointer hit-testing
 │   └── main.js           # Animation loop, Site Briefing tutorial, DOM/touch/keyboard bindings
@@ -73,9 +73,9 @@ node --test tests/game.test.js
 - **Tap / Click `-` / `+` buttons** or **drag rotary copper valve wheels** to adjust chamber valve rates (`-2`, `-1`, `0`, `+1`, `+2`).
 - **Tap / Click cylinder / `Seal (E)`** on exposed trays to seal them before sterilizing.
 - **Tap / Click `Vent (E)`** to release `-18 kPa` of steam pressure on a chamber.
-- **Tap / Click `Shield ON/OFF`** (Levels 4–5) to move Containment Barriers onto exposed lanes.
-- **Tap / Click Central Regulator modes** (`ISOLATED`, `EQUALIZE`, `BIAS ◀`, `BIAS ▶`) on linked levels (Levels 3 & 5).
-- **Tap / Click `EMERGENCY BLOW-OFF`** (Levels 4–5) for a `-26 kPa` conservatory-wide pressure dump.
+- **Tap / Click `Shield ON/OFF`** (Levels 4–6) to move Containment Barriers onto exposed lanes.
+- **Tap / Click Central Regulator modes** (`ISOLATED`, `EQUALIZE`, `BIAS ◀`, `BIAS ▶`) on linked levels (Levels 3, 5 & 6).
+- **Tap / Click `EMERGENCY BLOW-OFF`** (Levels 4–6) for a `-26 kPa` conservatory-wide pressure dump.
 
 ### Keyboard
 - **`←` / `→` or `A` / `D`**: Navigate across chambers and console controls (or `1`–`4` for chambers)
@@ -104,3 +104,4 @@ node --test tests/game.test.js
 3. **Level 3 – Tidal Pressure Chambers** (*Medium*): Three interconnected chambers linked by copper pipes and a **Central Regulator** (`ISOLATED`, `EQUALIZE`, `BIAS ◀`, `BIAS ▶`).
 4. **Level 4 – Spore Containment Protocol** (*Medium–Hard*): Exposed trays requiring sealing, sequenced sterilization (`Stage 1 → 2 → 3`), a movable **Containment Barrier**, and an **Emergency Blow-Off Valve**.
 5. **Level 5 – Grand Herbarium: Final Sterilization** (*Hard*): Four interconnected chambers, unpredictable Ebb/Flood intervals, dual Containment Barriers, Central Regulator, Emergency Release, and high-density spore drift.
+6. **Level 6 – Sovereign Arboretum: Apex Synthesis** (*Master*): Paired Stage 1 (`I & II`) → Stage 2 (`III & IV`) sequence locks across four linked chambers, erratic Flood/Ebb tides, dual Containment Barriers, Central Regulator, Emergency Release, and dense spore storms.
