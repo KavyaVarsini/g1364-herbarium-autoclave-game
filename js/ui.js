@@ -45,7 +45,15 @@
       this.draggingChamber = null;
       this.dragStartY = 0;
       this.dragStartValve = 0;
-      this.briefingRegions = { gauge: null, cylinder: null, valveDeck: null, aqueduct: null };
+      this.briefingRegions = {
+        gauge: null,
+        cylinder: null,
+        valveDeck: null,
+        aqueduct: null,
+        centralRegulator: null,
+        emergencyBlowOff: null,
+        chamberTwo: null
+      };
       this.bgLeaves = this._generateBgLeaves(this.logicalWidth);
     }
 
@@ -960,6 +968,15 @@
         };
       }
 
+      if (idx === 1) {
+        this.briefingRegions.chamberTwo = {
+          x: r.x - 4,
+          y: r.y - 4,
+          w: r.w + 8,
+          h: r.h + 8
+        };
+      }
+
       ctx.restore();
     }
 
@@ -1276,6 +1293,15 @@
         };
       }
 
+      if (idx === 1) {
+        this.briefingRegions.chamberTwo = {
+          x: r.x - 4,
+          y: r.y - 4,
+          w: r.w + 8,
+          h: r.h + 8
+        };
+      }
+
       ctx.restore();
     }
 
@@ -1565,6 +1591,12 @@
             bx += btnW + gap;
           }
           rowY += 38;
+          this.briefingRegions.centralRegulator = {
+            x: boxX + 2,
+            y: dockY + 2,
+            w: boxW - 4,
+            h: 40
+          };
         }
 
         if (net.hasBarriers || net.hasEmergencyValve) {
@@ -1599,6 +1631,12 @@
               () => this.game.triggerEmergencyRelease(),
               10.5
             );
+            this.briefingRegions.emergencyBlowOff = {
+              x: bx - 4,
+              y: rowY - 4,
+              w: btnW + 8,
+              h: 38
+            };
           }
         }
 
@@ -1647,6 +1685,12 @@
           );
           curX += 88;
         }
+        this.briefingRegions.centralRegulator = {
+          x: 32,
+          y: dockY + 4,
+          w: curX - 30,
+          h: dockH - 8
+        };
       }
 
       if (net.hasBarriers) {
@@ -1687,6 +1731,12 @@
           () => this.game.triggerEmergencyRelease(),
           11
         );
+        this.briefingRegions.emergencyBlowOff = {
+          x: bx - 4,
+          y: dockY + 7,
+          w: btnW + 8,
+          h: 38
+        };
       }
 
       ctx.restore();

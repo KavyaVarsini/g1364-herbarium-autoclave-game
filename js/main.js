@@ -9,7 +9,8 @@
   const DEFAULT_PROGRESS = {
     unlockedLevel: 1,
     completed: {}, // { [levelId]: { rating, bestTime } }
-    briefingCompleted: false
+    briefingCompleted: false,
+    mechanicBriefingsSeen: {} // { [levelId]: true }
   };
 
   const DEFAULT_SETTINGS = {
@@ -207,7 +208,10 @@
       targetLevelId: 1,
       midGame: false,
       returnToMenuOnSkip: false,
-      valveTested: false
+      valveTested: false,
+      mode: 'SITE', // 'SITE' | 'LEVEL3' | 'LEVEL4'
+      label: 'SITE BRIEFING',
+      steps: null
     };
 
     const BRIEFING_STEPS = [
@@ -279,8 +283,75 @@
       }
     ];
 
+    const LEVEL3_BRIEFING_STEPS = [
+      {
+        id: 'central-regulator',
+        title: 'Central Regulator Manifold',
+        body:
+          'These three chambers are linked by copper pipes. Switch between <strong>ISOLATED</strong> (seal pipes), <strong>EQUALIZE</strong> (balance pressures), and <strong>BIAS ◀ / ▶</strong> (pump left or right). Lock chambers with <strong>ISOLATED</strong> once they settle in the green zone.',
+        target: () => renderer.getCanvasRegionRect('centralRegulator'),
+        pad: 4,
+        interactive: true,
+        getPrompt: () => {
+          const net = game.network;
+          if (net && net.centralMode !== 'EQUALIZE') {
+            return {
+              done: true,
+              text: `✓ Central Regulator switched to ${net.centralMode.replace('_', ' ')}. Tap Begin to start.`
+            };
+          }
+          return {
+            done: false,
+            text: 'Try it live: tap ISOLATED, BIAS ◀, or BIAS ▶ inside the spotlight.'
+          };
+        }
+      }
+    ];
+
+    const LEVEL4_BRIEFING_STEPS = [
+      {
+        id: 'barriers-sequence',
+        title: 'Containment Barriers & Sequence Locks',
+        body:
+          'Chambers must sterilize in stage order (<strong>I → II → III</strong>)—locked trays show <strong>AWAITING STAGE</strong>. Tap <strong>Shield ON/OFF</strong> (or press <strong>B</strong>) to move your Containment Barrier onto the lane facing incoming spores, and seal <strong>EXPOSED</strong> trays first.',
+        target: () => renderer.getCanvasRegionRect('chamberTwo'),
+        pad: 4,
+        interactive: true,
+        getPrompt: () => {
+          const ch = game.network && game.network.chambers[1];
+          if (ch && (ch.barrierActive || ch.sealed)) {
+            const parts = [];
+            if (ch.sealed) parts.push('Tray Sealed');
+            if (ch.barrierActive) parts.push('Shield Active');
+            return {
+              done: true,
+              text: `✓ ${parts.join(' · ')}! Tap Next for Emergency Blow-Off.`
+            };
+          }
+          return {
+            done: false,
+            text: 'Try it live: tap Seal or Shield inside Chamber II.'
+          };
+        }
+      },
+      {
+        id: 'emergency-blowoff',
+        title: 'Emergency Blow-Off Valve',
+        body:
+          'If multiple chambers surge toward critical red pressure at once, trigger <strong>EMERGENCY BLOW-OFF (−26 kPa)</strong> (or <strong>Space</strong> when focused) to dump pressure across the entire conservatory simultaneously.',
+        target: () => renderer.getCanvasRegionRect('emergencyBlowOff'),
+        pad: 4,
+        interactive: false
+      }
+    ];
+
+    function getActiveBriefingSteps() {
+      return briefingState.steps || BRIEFING_STEPS;
+    }
+
     function updateBriefingInteractivePill() {
-      const step = BRIEFING_STEPS[briefingState.stepIndex];
+      const steps = getActiveBriefingSteps();
+      const step = steps[briefingState.stepIndex];
       if (!step || !step.interactive || !step.getPrompt) {
         els.briefingInteractivePill.classList.add('hidden');
         els.briefingInteractivePill.classList.remove('completed');
@@ -294,7 +365,8 @@
 
     function positionBriefingOverlay() {
       if (!briefingState.active) return;
-      const step = BRIEFING_STEPS[briefingState.stepIndex];
+      const steps = getActiveBriefingSteps();
+      const step = steps[briefingState.stepIndex];
       const rawRect = step.target();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -373,16 +445,17 @@
     }
 
     function renderBriefingStep() {
+      const steps = getActiveBriefingSteps();
       const idx = briefingState.stepIndex;
-      const total = BRIEFING_STEPS.length;
-      const step = BRIEFING_STEPS[idx];
+      const total = steps.length;
+      const step = steps[idx];
 
-      els.briefingKicker.textContent = `SITE BRIEFING · STEP ${idx + 1} OF ${total}`;
+      els.briefingKicker.textContent = `${briefingState.label} · STEP ${idx + 1} OF ${total}`;
       els.briefingTitle.textContent = step.title;
       els.briefingBody.innerHTML = step.body;
 
       els.btnBriefingPrev.disabled = idx === 0;
-      els.btnBriefingPrev.style.visibility = idx === 0 ? 'hidden' : 'visible';
+      els.btnBriefingPrev.style.display = idx === 0 ? 'none' : '';
       els.btnBriefingNext.textContent =
         idx === total - 1
           ? briefingState.midGame
@@ -391,6 +464,7 @@
           : 'Next →';
 
       els.briefingDots.innerHTML = '';
+      els.briefingDots.style.display = total > 1 ? 'flex' : 'none';
       for (let i = 0; i < total; i++) {
         const dot = document.createElement('span');
         dot.className = `briefing-dot${i === idx ? ' active' : i < idx ? ' done' : ''}`;
@@ -404,16 +478,31 @@
     function startSiteBriefing(levelId = 1, options = {}) {
       audio.ensureContext();
       const midGame = Boolean(options.midGame);
+      const lvlNum = Number(levelId) || 1;
+      const mode = options.mode || (lvlNum === 3 ? 'LEVEL3' : lvlNum === 4 ? 'LEVEL4' : 'SITE');
+
       briefingState.active = true;
       briefingState.stepIndex = 0;
-      briefingState.targetLevelId = levelId;
+      briefingState.targetLevelId = lvlNum;
       briefingState.midGame = midGame;
       briefingState.returnToMenuOnSkip = Boolean(options.returnToMenuOnSkip);
       briefingState.valveTested = false;
+      briefingState.mode = mode;
+
+      if (mode === 'LEVEL3') {
+        briefingState.label = 'LEVEL 3 SPOTLIGHT';
+        briefingState.steps = LEVEL3_BRIEFING_STEPS;
+      } else if (mode === 'LEVEL4') {
+        briefingState.label = 'LEVEL 4 SPOTLIGHT';
+        briefingState.steps = LEVEL4_BRIEFING_STEPS;
+      } else {
+        briefingState.label = 'SITE BRIEFING';
+        briefingState.steps = BRIEFING_STEPS;
+      }
 
       if (!midGame) {
         hideAllScreens();
-        game.startLevel(levelId);
+        game.startLevel(lvlNum);
         renderer.focusSlotIndex = 0;
 
         const cfg = game.levelConfig;
@@ -440,11 +529,17 @@
       const wasMidGame = briefingState.midGame;
       const returnToMenu = skipped && briefingState.returnToMenuOnSkip;
       const targetLvl = briefingState.targetLevelId;
+      const mode = briefingState.mode;
 
       briefingState.active = false;
       els.briefingOverlay.classList.add('hidden');
 
-      progress.briefingCompleted = true;
+      if (mode === 'SITE') {
+        progress.briefingCompleted = true;
+      } else if (mode === 'LEVEL3' || mode === 'LEVEL4') {
+        progress.mechanicBriefingsSeen = progress.mechanicBriefingsSeen || {};
+        progress.mechanicBriefingsSeen[targetLvl] = true;
+      }
       saveJSON(STORAGE_PROGRESS_KEY, progress);
 
       if (returnToMenu) {
@@ -466,13 +561,22 @@
     }
 
     function launchLevel(levelId, options = {}) {
-      if (
-        !options.skipBriefing &&
-        !progress.briefingCompleted &&
-        Number(levelId) === 1
-      ) {
-        startSiteBriefing(1, { midGame: false, returnToMenuOnSkip: false });
-        return;
+      const lvlNum = Number(levelId);
+      const seenMechanics = progress.mechanicBriefingsSeen || {};
+
+      if (!options.skipBriefing) {
+        if (lvlNum === 1 && !progress.briefingCompleted) {
+          startSiteBriefing(1, { mode: 'SITE', midGame: false, returnToMenuOnSkip: false });
+          return;
+        }
+        if (lvlNum === 3 && !seenMechanics[3]) {
+          startSiteBriefing(3, { mode: 'LEVEL3', midGame: false, returnToMenuOnSkip: false });
+          return;
+        }
+        if (lvlNum === 4 && !seenMechanics[4]) {
+          startSiteBriefing(4, { mode: 'LEVEL4', midGame: false, returnToMenuOnSkip: false });
+          return;
+        }
       }
 
       audio.ensureContext();
@@ -581,12 +685,14 @@
     });
 
     document.getElementById('btn-briefing').addEventListener('click', () => {
-      startSiteBriefing(1, { midGame: false, returnToMenuOnSkip: true });
+      startSiteBriefing(1, { mode: 'SITE', midGame: false, returnToMenuOnSkip: true });
     });
 
     els.btnHudBriefing.addEventListener('click', () => {
       if (briefingState.active) return;
-      startSiteBriefing(game.currentLevelId || 1, { midGame: true });
+      const curLvl = game.currentLevelId || 1;
+      const mode = curLvl === 3 ? 'LEVEL3' : curLvl === 4 ? 'LEVEL4' : 'SITE';
+      startSiteBriefing(curLvl, { mode, midGame: true });
     });
 
     els.btnBriefingPrev.addEventListener('click', () => {
@@ -597,7 +703,8 @@
 
     els.btnBriefingNext.addEventListener('click', () => {
       if (!briefingState.active) return;
-      if (briefingState.stepIndex < BRIEFING_STEPS.length - 1) {
+      const steps = getActiveBriefingSteps();
+      if (briefingState.stepIndex < steps.length - 1) {
         briefingState.stepIndex += 1;
         renderBriefingStep();
       } else {
@@ -797,8 +904,9 @@
           els.btnBriefingPrev.click();
           return;
         }
-        const activeStep = BRIEFING_STEPS[briefingState.stepIndex];
-        if (activeStep && activeStep.interactive) {
+        const steps = getActiveBriefingSteps();
+        const activeStep = steps[briefingState.stepIndex];
+        if (activeStep && activeStep.interactive && briefingState.mode === 'SITE') {
           if (key === 'ArrowUp' || lower === 'w') {
             e.preventDefault();
             game.adjustChamberValve(0, 1);
