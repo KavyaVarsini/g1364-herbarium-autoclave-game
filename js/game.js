@@ -233,7 +233,7 @@
     update(dt) {
       const clampedDt = Math.min(0.05, Math.max(0, dt));
 
-      if (this.status === 'VICTORY' && this.currentLevelId === 5) {
+      if (this.status === 'VICTORY' && this.grandVictoryParticles.length > 0) {
         for (const p of this.grandVictoryParticles) {
           p.x += p.vx * clampedDt;
           p.y += p.vy * clampedDt;
@@ -315,10 +315,11 @@
       if (netResult.allSterilized) {
         this.status = 'VICTORY';
         this.rating = this._computeRating();
-        if (this.currentLevelId === 5) {
+        const isFinal = Boolean(this.levelConfig && this.levelConfig.isFinal);
+        if (isFinal) {
           this._initGrandVictoryParticles();
         }
-        if (this.audio) this.audio.playLevelComplete(this.currentLevelId === 5);
+        if (this.audio) this.audio.playLevelComplete(isFinal);
         if (typeof this.onStateChange === 'function') this.onStateChange(this.status);
         return;
       }

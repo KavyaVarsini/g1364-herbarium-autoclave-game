@@ -112,7 +112,7 @@ test('Restart resets complete game state cleanly', () => {
   assert.equal(game.network.centralMode, cfg.initialCentralMode);
 });
 
-test('All 5 levels are genuinely playable and completable end-to-end', () => {
+test('All 6 levels are genuinely playable and completable end-to-end', () => {
   for (const lvl of LEVELS) {
     const game = new HerbariumGame().startLevel(lvl.id);
     const dt = 0.05;
@@ -192,7 +192,7 @@ test('All 5 levels are genuinely playable and completable end-to-end', () => {
   }
 });
 
-test('All 5 levels are completable with human-paced sequential inputs (1 action per 0.45s)', () => {
+test('All 6 levels are completable with human-paced sequential inputs (1 action per 0.45s)', () => {
   for (const lvl of LEVELS) {
     const game = new HerbariumGame().startLevel(lvl.id);
     const dt = 0.05;

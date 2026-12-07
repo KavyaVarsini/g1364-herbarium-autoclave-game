@@ -359,6 +359,107 @@
           sealed: false
         }
       ]
+    },
+    {
+      id: 6,
+      code: 'L6',
+      title: 'Sovereign Arboretum: Apex Synthesis',
+      difficulty: 'Master',
+      isFinal: true,
+      subtitle: 'Paired sequence locks, erratic tides & full manifold synthesis',
+      objective: 'Sterilize Stage 1 Chambers (I & II) together to unlock Stage 2 (III & IV) under erratic tides.',
+      tutorialHints: [
+        'Seal exposed Chambers II, III & IV immediately, and shield windward lanes as erratic tides flip.',
+        'Sterilize both Stage 1 chambers (I & II) first to unlock Stage 2 (III & IV); keep Emergency Blow-Off ready!'
+      ],
+      timeLimit: 165,
+      tide: {
+        enabled: true,
+        initialPhase: 'FLOOD',
+        ebbDuration: 9.5,
+        floodDuration: 9.5,
+        strength: 1.2,
+        unpredictable: true,
+        jitterRange: 2.2,
+        seed: 61364
+      },
+      contamination: {
+        baseRate: 0.48,
+        sporeCount: 72,
+        sporeSpeed: 82
+      },
+      hasCentralValve: true,
+      initialCentralMode: 'EQUALIZE',
+      hasEmergencyValve: true,
+      emergencyCooldown: 7.0,
+      maxActiveBarriers: 2,
+      pipes: [
+        [0, 1, 0.09],
+        [1, 2, 0.09],
+        [2, 3, 0.09]
+      ],
+      chambers: [
+        {
+          id: 'c1',
+          label: 'I',
+          specimenName: 'Stage 1 · Blue Lotus',
+          specimenType: 'lotus',
+          initialPressure: 46,
+          safeMin: 58,
+          safeMax: 88,
+          criticalMax: 140,
+          ebbDrift: -2.9,
+          floodDrift: 3.0,
+          sterilizeDuration: 14,
+          sealed: true,
+          sequenceOrder: 1
+        },
+        {
+          id: 'c2',
+          label: 'II',
+          specimenName: 'Stage 1 · Bamboo',
+          specimenType: 'bamboo',
+          initialPressure: 36,
+          safeMin: 70,
+          safeMax: 100,
+          criticalMax: 142,
+          ebbDrift: 2.7,
+          floodDrift: -2.8,
+          sterilizeDuration: 14,
+          sealed: false,
+          sequenceOrder: 1
+        },
+        {
+          id: 'c3',
+          label: 'III',
+          specimenName: 'Stage 2 · Hibiscus',
+          specimenType: 'hibiscus',
+          initialPressure: 32,
+          safeMin: 82,
+          safeMax: 112,
+          criticalMax: 146,
+          ebbDrift: -2.8,
+          floodDrift: 2.9,
+          sterilizeDuration: 14,
+          sealed: false,
+          sequenceOrder: 2
+        },
+        {
+          id: 'c4',
+          label: 'IV',
+          specimenName: 'Stage 2 · Cypress',
+          specimenType: 'ginkgo',
+          initialPressure: 28,
+          safeMin: 92,
+          safeMax: 122,
+          criticalMax: 148,
+          ebbDrift: 3.0,
+          floodDrift: -2.9,
+          sterilizeDuration: 14,
+          sealed: false,
+          sequenceOrder: 2
+        }
+      ]
     }
   ];
 
@@ -427,6 +528,26 @@
       displayName: 'Sacred Lotus',
       latinName: 'Nelumbo nucifera',
       notes: 'Crown jewel of the G1364 archive—requires master-grade pressure control at 90–120 kPa.'
+    },
+    '6:c1': {
+      displayName: 'Blue Waterlily',
+      latinName: 'Nymphaea caerulea',
+      notes: 'Stage 1 aquatic emblem anchored at the western manifold; unlocks downstream synthesis once sterilized.'
+    },
+    '6:c2': {
+      displayName: 'Golden Bamboo',
+      latinName: 'Phyllostachys aurea',
+      notes: 'Segmented Stage 1 culm arriving unsealed—requires rapid sealing and steady Flood compensation.'
+    },
+    '6:c3': {
+      displayName: 'Scarlet Hibiscus',
+      latinName: 'Hibiscus rosa-sinensis',
+      notes: 'Stage 2 tropical calyx awaiting both Stage 1 chambers before high-pressure sterilization engages.'
+    },
+    '6:c4': {
+      displayName: 'Sovereign Cypress',
+      latinName: 'Cupressus sempervirens',
+      notes: 'Apex evergreen specimen of the Sovereign Arboretum, demanding 92–122 kPa under unpredictable gales.'
     }
   };
 

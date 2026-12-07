@@ -262,7 +262,7 @@
       this._drawSpores(ctx);
       this._drawManifoldDock(ctx, W, H, metrics);
 
-      if (this.game.status === 'VICTORY' && this.game.currentLevelId === 5) {
+      if (this.game.status === 'VICTORY' && this.game.grandVictoryParticles.length > 0) {
         this._drawGrandVictoryEffects(ctx, W, H, timeSec);
       }
       ctx.restore();
@@ -1625,6 +1625,33 @@
           ctx.fill();
         }
         ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.arc(0, -8, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'bamboo') {
+        ctx.fillStyle = '#b9c96f';
+        for (let seg = -2; seg <= 1; seg++) {
+          ctx.fillRect(-3.5, seg * 11 - 4, 7, 9);
+        }
+        ctx.fillStyle = leafColor;
+        ctx.beginPath();
+        ctx.ellipse(-11, -12, 9, 3, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(11, -2, 9, 3, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'hibiscus') {
+        ctx.fillStyle = leafColor;
+        ctx.beginPath();
+        ctx.ellipse(-12, 14, 9, 4.5, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(12, 10, 9, 4.5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e05752';
+        for (let p = 0; p < 5; p++) {
+          const a = (p * Math.PI * 2) / 5 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(a) * 10, -8 + Math.sin(a) * 10, 7, 10, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#f6d365';
         ctx.beginPath();
         ctx.arc(0, -8, 4.5, 0, Math.PI * 2);
         ctx.fill();
