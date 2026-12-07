@@ -20,7 +20,14 @@
     volume: 0.6,
     showHints: true,
     colorblindMode: false,
-    reducedMotion: false
+    reducedMotion: false,
+    theme: 'emerald'
+  };
+
+  const THEME_META_COLORS = {
+    emerald: '#13281b',
+    indigo: '#0f1829',
+    parchment: '#efe6d5'
   };
 
   function loadJSON(key, fallback) {
@@ -107,6 +114,7 @@
       settingSound: document.getElementById('setting-sound'),
       settingVolume: document.getElementById('setting-volume'),
       settingHints: document.getElementById('setting-hints'),
+      settingTheme: document.getElementById('setting-theme'),
       settingColorblind: document.getElementById('setting-colorblind'),
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
       briefingOverlay: document.getElementById('briefing-overlay'),
@@ -214,6 +222,16 @@
       renderer.setAccessibility({ colorblindMode: cb, reducedMotion: rm });
       if (els.settingColorblind) els.settingColorblind.checked = cb;
       if (els.settingReducedMotion) els.settingReducedMotion.checked = rm;
+    }
+
+    function syncThemeUI() {
+      const theme = THEME_META_COLORS[settings.theme] ? settings.theme : 'emerald';
+      settings.theme = theme;
+      document.body.dataset.theme = theme;
+      renderer.setTheme(theme);
+      if (els.settingTheme) els.settingTheme.value = theme;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', THEME_META_COLORS[theme]);
     }
 
     function refreshMenuSummary() {
@@ -975,6 +993,14 @@
       updateHintBanner();
     });
 
+    if (els.settingTheme) {
+      els.settingTheme.addEventListener('change', (e) => {
+        settings.theme = e.target.value;
+        saveJSON(STORAGE_SETTINGS_KEY, settings);
+        syncThemeUI();
+      });
+    }
+
     if (els.settingColorblind) {
       els.settingColorblind.addEventListener('change', (e) => {
         settings.colorblindMode = e.target.checked;
@@ -1224,6 +1250,7 @@
     syncCodexFromCompleted();
     syncSoundUI();
     syncAccessibilityUI();
+    syncThemeUI();
     refreshMenuSummary();
     showScreen('menu');
     syncCanvasSize();

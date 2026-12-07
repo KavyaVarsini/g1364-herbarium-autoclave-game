@@ -1,21 +1,139 @@
 (function (global) {
   'use strict';
 
-  const COLORS = {
-    deepGreen: '#13281b',
-    botanicalGreen: '#2d5a3c',
-    sageGreen: '#7fa385',
-    sageLight: '#a9c7ad',
-    cream: '#f4efe6',
-    creamDark: '#dfd5c3',
-    copper: '#c87a4b',
-    copperDark: '#8c4b25',
-    copperBright: '#e39a6c',
-    glassBlue: '#5b9aa9',
-    glassBright: '#a7d3de',
-    amber: '#e0a44b',
-    red: '#c94a38'
+  const THEMES = {
+    emerald: {
+      deepGreen: '#13281b',
+      botanicalGreen: '#2d5a3c',
+      sageGreen: '#7fa385',
+      sageLight: '#a9c7ad',
+      cream: '#f4efe6',
+      creamDark: '#dfd5c3',
+      copper: '#c87a4b',
+      copperDark: '#8c4b25',
+      copperBright: '#e39a6c',
+      glassBlue: '#5b9aa9',
+      glassBright: '#a7d3de',
+      amber: '#e0a44b',
+      red: '#c94a38',
+      bgTop: '#1c3b28',
+      bgMid: '#13281b',
+      bgBot: '#0b1810',
+      beamTop: 'rgba(167, 211, 222, 0.085)',
+      beamBot: 'rgba(167, 211, 222, 0)',
+      mullionStroke: 'rgba(127, 163, 133, 0.16)',
+      foliageFill: 'rgba(45, 90, 60, 0.28)',
+      chamberFill: 'rgba(16, 35, 24, 0.92)',
+      chamberBorder: 'rgba(200, 122, 75, 0.55)',
+      chamberTitle: '#f4efe6',
+      chamberSub: '#dfd5c3',
+      safeSub: 'rgba(244, 239, 230, 0.72)',
+      rateSafe: '#a9c7ad',
+      rateWarn: '#ff8f7c',
+      rateInfo: '#a7d3de',
+      cylIdle: 'rgba(91, 154, 169, 0.09)',
+      cylSafe: 'rgba(167, 211, 222, 0.16)',
+      cylDone: 'rgba(127, 163, 133, 0.24)',
+      cylStroke: 'rgba(167, 211, 222, 0.4)',
+      dockFill: 'rgba(13, 28, 19, 0.92)',
+      dockBtnOff: '#244530',
+      dockLabel: '#f4efe6',
+      btnText: '#f4efe6',
+      thumbCenter: '#244d35',
+      thumbEdge: '#0e1d14',
+      thumbLockCenter: '#14261c',
+      thumbLockEdge: '#0e1d14',
+      thumbQ: 'rgba(244, 239, 230, 0.55)'
+    },
+    indigo: {
+      deepGreen: '#0f1829',
+      botanicalGreen: '#274d6e',
+      sageGreen: '#7295bf',
+      sageLight: '#a6c0de',
+      cream: '#eef3fa',
+      creamDark: '#cdd9ea',
+      copper: '#d4a24c',
+      copperDark: '#8e6622',
+      copperBright: '#ecc273',
+      glassBlue: '#5693bd',
+      glassBright: '#b4dbf2',
+      amber: '#ebbc63',
+      red: '#d95b4a',
+      bgTop: '#1a2b4a',
+      bgMid: '#0f1829',
+      bgBot: '#080e1a',
+      beamTop: 'rgba(180, 219, 242, 0.09)',
+      beamBot: 'rgba(180, 219, 242, 0)',
+      mullionStroke: 'rgba(114, 149, 191, 0.18)',
+      foliageFill: 'rgba(39, 77, 110, 0.28)',
+      chamberFill: 'rgba(13, 22, 39, 0.93)',
+      chamberBorder: 'rgba(212, 162, 76, 0.58)',
+      chamberTitle: '#eef3fa',
+      chamberSub: '#cdd9ea',
+      safeSub: 'rgba(238, 243, 250, 0.72)',
+      rateSafe: '#a6e3c6',
+      rateWarn: '#ff9c8c',
+      rateInfo: '#b4dbf2',
+      cylIdle: 'rgba(106, 167, 207, 0.1)',
+      cylSafe: 'rgba(180, 219, 242, 0.18)',
+      cylDone: 'rgba(114, 149, 191, 0.25)',
+      cylStroke: 'rgba(180, 219, 242, 0.42)',
+      dockFill: 'rgba(11, 19, 34, 0.94)',
+      dockBtnOff: '#223659',
+      dockLabel: '#eef3fa',
+      btnText: '#eef3fa',
+      thumbCenter: '#203559',
+      thumbEdge: '#0b1322',
+      thumbLockCenter: '#132038',
+      thumbLockEdge: '#0b1322',
+      thumbQ: 'rgba(238, 243, 250, 0.55)'
+    },
+    parchment: {
+      deepGreen: '#efe6d5',
+      botanicalGreen: '#2f6d43',
+      sageGreen: '#4b7858',
+      sageLight: '#2f5e3e',
+      cream: '#fbf7ee',
+      creamDark: '#2f4335',
+      copper: '#b66538',
+      copperDark: '#7d3e1c',
+      copperBright: '#d48152',
+      glassBlue: '#2f7485',
+      glassBright: '#1c5a69',
+      amber: '#c4751c',
+      red: '#b83a2a',
+      bgTop: '#f5efe1',
+      bgMid: '#e8dec8',
+      bgBot: '#d9ccb0',
+      beamTop: 'rgba(255, 251, 235, 0.42)',
+      beamBot: 'rgba(255, 251, 235, 0)',
+      mullionStroke: 'rgba(75, 115, 84, 0.2)',
+      foliageFill: 'rgba(75, 120, 88, 0.14)',
+      chamberFill: 'rgba(252, 248, 239, 0.94)',
+      chamberBorder: 'rgba(168, 93, 52, 0.6)',
+      chamberTitle: '#1c2c21',
+      chamberSub: '#3b5342',
+      safeSub: 'rgba(28, 44, 33, 0.72)',
+      rateSafe: '#1f6e39',
+      rateWarn: '#b83a2a',
+      rateInfo: '#1c5a69',
+      cylIdle: 'rgba(28, 60, 52, 0.22)',
+      cylSafe: 'rgba(32, 82, 56, 0.28)',
+      cylDone: 'rgba(42, 98, 64, 0.35)',
+      cylStroke: 'rgba(47, 116, 133, 0.5)',
+      dockFill: 'rgba(250, 245, 234, 0.96)',
+      dockBtnOff: '#4a6b54',
+      dockLabel: '#1c2c21',
+      btnText: '#fdfaf4',
+      thumbCenter: '#e9dfc9',
+      thumbEdge: '#d4c5a5',
+      thumbLockCenter: '#dfd4bc',
+      thumbLockEdge: '#cfc0a0',
+      thumbQ: 'rgba(28, 44, 33, 0.5)'
+    }
   };
+
+  const COLORS = { ...THEMES.emerald };
 
   function roundRect(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
@@ -47,6 +165,8 @@
       this.dragStartValve = 0;
       this.colorblindMode = false;
       this.reducedMotion = false;
+      this.themeId = 'emerald';
+      this.palette = THEMES.emerald;
       this.briefingRegions = {
         gauge: null,
         cylinder: null,
@@ -62,6 +182,13 @@
     setAccessibility({ colorblindMode, reducedMotion } = {}) {
       if (colorblindMode !== undefined) this.colorblindMode = Boolean(colorblindMode);
       if (reducedMotion !== undefined) this.reducedMotion = Boolean(reducedMotion);
+    }
+
+    setTheme(themeId = 'emerald') {
+      const key = THEMES[themeId] ? themeId : 'emerald';
+      this.themeId = key;
+      this.palette = THEMES[key];
+      Object.assign(COLORS, this.palette);
     }
 
     getCanvasRegionRect(key) {
@@ -269,10 +396,11 @@
     }
 
     _drawConservatoryBackground(ctx, W, H, t) {
+      const p = this.palette;
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#1c3b28');
-      grad.addColorStop(0.65, '#13281b');
-      grad.addColorStop(1, '#0b1810');
+      grad.addColorStop(0, p.bgTop);
+      grad.addColorStop(0.65, p.bgMid);
+      grad.addColorStop(1, p.bgBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
@@ -284,8 +412,8 @@
         const sway = this.reducedMotion ? 0 : Math.sin(t * 0.25 + i) * 10;
         const bx = beamStep * 0.22 + i * beamStep + sway;
         const beam = ctx.createLinearGradient(bx, 0, bx + 110, H * 0.78);
-        beam.addColorStop(0, 'rgba(167, 211, 222, 0.085)');
-        beam.addColorStop(1, 'rgba(167, 211, 222, 0)');
+        beam.addColorStop(0, p.beamTop);
+        beam.addColorStop(1, p.beamBot);
         ctx.fillStyle = beam;
         ctx.beginPath();
         ctx.moveTo(bx, 0);
@@ -299,7 +427,7 @@
 
       // Victorian greenhouse glass mullion ribs & arches
       ctx.save();
-      ctx.strokeStyle = 'rgba(127, 163, 133, 0.16)';
+      ctx.strokeStyle = p.mullionStroke;
       ctx.lineWidth = 2;
       const paneCount = W < 700 ? 3 : 6;
       const paneW = W / paneCount;
@@ -320,7 +448,7 @@
 
       // Distant greenhouse foliage silhouettes
       ctx.save();
-      ctx.fillStyle = 'rgba(45, 90, 60, 0.28)';
+      ctx.fillStyle = p.foliageFill;
       for (const leaf of this.bgLeaves) {
         ctx.save();
         ctx.translate(leaf.x, leaf.y);
@@ -417,7 +545,7 @@
         ctx.fillText(`${arrowChar} ${arrowChar}`, x, topY + (isCompact ? 51 : 62));
       }
 
-      // Aqueduct phase banner & countdown bar
+      // Aqueduct phase banner & countdown bar (always dark glass channel for crisp water contrast)
       const barW = Math.min(320, W - 28);
       const barX = W / 2 - barW / 2;
       const barY = topY + (isCompact ? 9 : 14);
@@ -425,13 +553,13 @@
       const progress = 1 - Math.max(0, tide.phaseTimer) / Math.max(1, tide.phaseDuration);
 
       roundRect(ctx, barX - 8, barY - 4, barW + 16, barH, 8);
-      ctx.fillStyle = 'rgba(12, 24, 18, 0.86)';
+      ctx.fillStyle = 'rgba(12, 24, 18, 0.88)';
       ctx.fill();
       ctx.strokeStyle = tide.warning ? COLORS.amber : 'rgba(167, 211, 222, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = COLORS.cream;
+      ctx.fillStyle = '#f4efe6';
       ctx.font = isCompact ? 'bold 11px Segoe UI, sans-serif' : 'bold 12px Segoe UI, sans-serif';
       ctx.textAlign = 'left';
       const label =
@@ -439,7 +567,7 @@
       ctx.fillText(label, barX + 4, barY + 11);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = tide.warning ? COLORS.amber : COLORS.glassBright;
+      ctx.fillStyle = tide.warning ? COLORS.amber : '#a7d3de';
       ctx.fillText(
         tide.warning ? `SHIFT IN ${tide.phaseTimer.toFixed(1)}s!` : `${tide.phaseTimer.toFixed(1)}s`,
         barX + barW - 4,
@@ -684,18 +812,19 @@
       }
 
       // Main Chamber Frame
+      const p = this.palette;
       roundRect(ctx, r.x, r.y, r.w, r.h, 14);
-      ctx.fillStyle = 'rgba(16, 35, 24, 0.92)';
+      ctx.fillStyle = p.chamberFill;
       ctx.fill();
 
-      let borderColor = 'rgba(200, 122, 75, 0.55)';
+      let borderColor = p.chamberBorder;
       if (status === 'HIGH_WARN' || status === 'CRITICAL') {
         const pulse = this.reducedMotion ? 0.85 : 0.5 + 0.5 * Math.sin(ch.warningPulse);
         borderColor = this.colorblindMode
           ? `rgba(255, 148, 77, ${0.65 + pulse * 0.35})`
           : `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
       } else if (status === 'STERILIZED') {
-        borderColor = this.colorblindMode ? '#5eead4' : COLORS.sageLight;
+        borderColor = this.colorblindMode ? '#009e73' : COLORS.sageLight;
       } else if (isSelected) {
         borderColor = COLORS.amber;
       }
@@ -709,14 +838,14 @@
 
       // Header row: Chamber label + specimen name + sequence badge
       const compactHeader = r.w < 220;
-      ctx.fillStyle = COLORS.cream;
+      ctx.fillStyle = p.chamberTitle;
       ctx.font = compactHeader ? 'bold 12px Segoe UI, sans-serif' : 'bold 13px Segoe UI, sans-serif';
       ctx.textAlign = 'left';
       const headerLabel = compactHeader ? `CH ${ch.label}` : `CHAMBER ${ch.label}`;
       ctx.fillText(headerLabel, r.x + 12, r.y + 20);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = ch.sterilized ? COLORS.sageLight : COLORS.creamDark;
+      ctx.fillStyle = ch.sterilized ? p.rateSafe : p.chamberSub;
       ctx.font = compactHeader ? '10px Segoe UI, sans-serif' : '11px Segoe UI, sans-serif';
       ctx.fillText(ch.specimenName, r.x + r.w - 12, r.y + 20, Math.max(60, r.w - 86));
 
@@ -733,15 +862,15 @@
       const rateSign = ch.netRate >= 0 ? '+' : '';
       const rateColor = this.colorblindMode
         ? status === 'HIGH_WARN'
-          ? '#ffb366'
+          ? p.rateWarn
           : status === 'SAFE'
-          ? '#5eead4'
-          : '#8bd3f7'
+          ? p.rateSafe
+          : p.rateInfo
         : status === 'HIGH_WARN'
-        ? '#ff8f7c'
+        ? p.rateWarn
         : status === 'SAFE'
-        ? COLORS.sageLight
-        : COLORS.glassBright;
+        ? p.rateSafe
+        : p.rateInfo;
       const statusTag = this.colorblindMode
         ? status === 'HIGH_WARN' || status === 'CRITICAL'
           ? '▲ '
@@ -756,7 +885,7 @@
         gaugeY + 46
       );
 
-      ctx.fillStyle = 'rgba(244, 239, 230, 0.72)';
+      ctx.fillStyle = p.safeSub;
       ctx.font = '10px Segoe UI, sans-serif';
       ctx.fillText(`Safe: ${ch.safeMin}–${ch.safeMax} kPa`, cx, gaugeY + 60);
 
@@ -776,12 +905,12 @@
       // Glass interior
       roundRect(ctx, cylX, cylY + 3, cylW, cylH - 6, 8);
       ctx.fillStyle = ch.sterilized
-        ? 'rgba(127, 163, 133, 0.24)'
+        ? p.cylDone
         : status === 'SAFE'
-        ? 'rgba(167, 211, 222, 0.16)'
-        : 'rgba(91, 154, 169, 0.09)';
+        ? p.cylSafe
+        : p.cylIdle;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(167, 211, 222, 0.4)';
+      ctx.strokeStyle = p.cylStroke;
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -835,7 +964,7 @@
         ctx.strokeStyle = COLORS.sageLight;
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = COLORS.cream;
+        ctx.fillStyle = p.btnText;
         ctx.font = 'bold 10px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('STERILIZED ✓', cx, cylY + cylH - 16);
@@ -849,7 +978,7 @@
         ctx.fillStyle = ch.isInSafeRange() && ch.sealed && !ch.sequenceBlocked ? COLORS.sageLight : COLORS.amber;
         ctx.fillRect(pBarX, pBarY, pBarW * ch.sterilization, 7);
 
-        ctx.fillStyle = COLORS.cream;
+        ctx.fillStyle = p.chamberTitle;
         ctx.font = 'bold 10px Consolas, monospace';
         ctx.textAlign = 'right';
         ctx.fillText(`${Math.round(ch.sterilization * 100)}%`, cylX + cylW - 8, cylY + cylH - 22);
@@ -981,7 +1110,7 @@
           actionH,
           barLabel,
           ch.sterilized,
-          ch.barrierActive ? COLORS.sageGreen : '#365042',
+          ch.barrierActive ? COLORS.sageGreen : p.dockBtnOff,
           () => this.game.toggleBarrier(idx),
           11
         );
@@ -1041,18 +1170,19 @@
       }
 
       // Main Chamber Frame
+      const p = this.palette;
       roundRect(ctx, r.x, r.y, r.w, r.h, 12);
-      ctx.fillStyle = 'rgba(16, 35, 24, 0.92)';
+      ctx.fillStyle = p.chamberFill;
       ctx.fill();
 
-      let borderColor = 'rgba(200, 122, 75, 0.55)';
+      let borderColor = p.chamberBorder;
       if (status === 'HIGH_WARN' || status === 'CRITICAL') {
         const pulse = this.reducedMotion ? 0.85 : 0.5 + 0.5 * Math.sin(ch.warningPulse);
         borderColor = this.colorblindMode
           ? `rgba(255, 148, 77, ${0.65 + pulse * 0.35})`
           : `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
       } else if (status === 'STERILIZED') {
-        borderColor = this.colorblindMode ? '#5eead4' : COLORS.sageLight;
+        borderColor = this.colorblindMode ? '#009e73' : COLORS.sageLight;
       } else if (isSelected) {
         borderColor = COLORS.amber;
       }
@@ -1065,13 +1195,13 @@
       ctx.setLineDash([]);
 
       // Header row
-      ctx.fillStyle = COLORS.cream;
+      ctx.fillStyle = p.chamberTitle;
       ctx.font = 'bold 12px Segoe UI, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`CH ${ch.label}`, r.x + 10, r.y + 17);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = ch.sterilized ? COLORS.sageLight : COLORS.creamDark;
+      ctx.fillStyle = ch.sterilized ? p.rateSafe : p.chamberSub;
       ctx.font = '10px Segoe UI, sans-serif';
       ctx.fillText(ch.specimenName, r.x + r.w - 10, r.y + 17, Math.max(55, r.w - 66));
 
@@ -1091,15 +1221,15 @@
       const rateSign = ch.netRate >= 0 ? '+' : '';
       const rateColor = this.colorblindMode
         ? status === 'HIGH_WARN'
-          ? '#ffb366'
+          ? p.rateWarn
           : status === 'SAFE'
-          ? '#5eead4'
-          : '#8bd3f7'
+          ? p.rateSafe
+          : p.rateInfo
         : status === 'HIGH_WARN'
-        ? '#ff8f7c'
+        ? p.rateWarn
         : status === 'SAFE'
-        ? COLORS.sageLight
-        : COLORS.glassBright;
+        ? p.rateSafe
+        : p.rateInfo;
       const statusTag = this.colorblindMode
         ? status === 'HIGH_WARN' || status === 'CRITICAL'
           ? '▲ '
@@ -1115,7 +1245,7 @@
         r.w * 0.46
       );
 
-      ctx.fillStyle = 'rgba(244, 239, 230, 0.72)';
+      ctx.fillStyle = p.safeSub;
       ctx.font = '9.5px Segoe UI, sans-serif';
       ctx.fillText(`Safe ${ch.safeMin}–${ch.safeMax}`, leftCx, gaugeCy + gaugeR + 26, r.w * 0.46);
 
@@ -1135,12 +1265,12 @@
 
       roundRect(ctx, cylX, cylY + 2, cylW, cylH - 4, 7);
       ctx.fillStyle = ch.sterilized
-        ? 'rgba(127, 163, 133, 0.24)'
+        ? p.cylDone
         : status === 'SAFE'
-        ? 'rgba(167, 211, 222, 0.16)'
-        : 'rgba(91, 154, 169, 0.09)';
+        ? p.cylSafe
+        : p.cylIdle;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(167, 211, 222, 0.4)';
+      ctx.strokeStyle = p.cylStroke;
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
@@ -1190,7 +1320,7 @@
         ctx.strokeStyle = COLORS.sageLight;
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.fillStyle = COLORS.cream;
+        ctx.fillStyle = p.btnText;
         ctx.font = 'bold 9px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('STERILIZED ✓', cylCx, cylY + cylH - 12, bw - 4);
@@ -1204,7 +1334,7 @@
           ch.isInSafeRange() && ch.sealed && !ch.sequenceBlocked ? COLORS.sageLight : COLORS.amber;
         ctx.fillRect(pBarX, pBarY, pBarW * ch.sterilization, 6);
 
-        ctx.fillStyle = COLORS.cream;
+        ctx.fillStyle = p.chamberTitle;
         ctx.font = 'bold 9.5px Consolas, monospace';
         ctx.textAlign = 'right';
         ctx.fillText(`${Math.round(ch.sterilization * 100)}%`, cylX + cylW - 6, cylY + cylH - 16);
@@ -1328,7 +1458,7 @@
           actionH,
           barLabel,
           ch.sterilized,
-          ch.barrierActive ? COLORS.sageGreen : '#365042',
+          ch.barrierActive ? COLORS.sageGreen : p.dockBtnOff,
           () => this.game.toggleBarrier(idx),
           10.5
         );
@@ -1381,10 +1511,10 @@
       ctx.fillStyle = COLORS.copperDark;
       ctx.fill();
 
-      // Cream dial face
+      // Cream dial face (always light cream dial for gauge readability)
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS.cream;
+      ctx.fillStyle = '#f4efe6';
       ctx.fill();
 
       // Zone arcs (colorblind-safe Okabe-Ito palette + distinct markers when enabled)
@@ -1536,11 +1666,11 @@
       roundRect(ctx, x, y, w, h, 7);
       ctx.fillStyle = disabled ? 'rgba(60, 75, 65, 0.45)' : bgColor;
       ctx.fill();
-      ctx.strokeStyle = hovered ? COLORS.cream : 'rgba(244, 239, 230, 0.32)';
+      ctx.strokeStyle = hovered ? this.palette.btnText : 'rgba(244, 239, 230, 0.32)';
       ctx.lineWidth = hovered ? 2 : 1.2;
       ctx.stroke();
 
-      ctx.fillStyle = disabled ? 'rgba(244, 239, 230, 0.45)' : COLORS.cream;
+      ctx.fillStyle = disabled ? 'rgba(244, 239, 230, 0.55)' : this.palette.btnText;
       ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1676,9 +1806,10 @@
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const p = this.palette;
       const bg = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size * 0.7);
-      bg.addColorStop(0, unlocked ? '#244d35' : '#14261c');
-      bg.addColorStop(1, '#0e1d14');
+      bg.addColorStop(0, unlocked ? p.thumbCenter : p.thumbLockCenter);
+      bg.addColorStop(1, unlocked ? p.thumbEdge : p.thumbLockEdge);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, size, size);
 
@@ -1692,7 +1823,7 @@
         ctx.globalAlpha = 0.22;
         this._drawSpecimen(ctx, type, size / 2, size / 2, false);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = 'rgba(244, 239, 230, 0.55)';
+        ctx.fillStyle = p.thumbQ;
         ctx.font = 'bold 20px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1733,14 +1864,15 @@
       const dockH = m.dockH;
       const slot = this.getCurrentNavSlot();
 
+      const p = this.palette;
       if (m.isCompact) {
         const boxX = 10;
         const boxW = W - 20;
         ctx.save();
         roundRect(ctx, boxX, dockY, boxW, dockH, 10);
-        ctx.fillStyle = 'rgba(13, 28, 19, 0.92)';
+        ctx.fillStyle = p.dockFill;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(200, 122, 75, 0.45)';
+        ctx.strokeStyle = p.chamberBorder;
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
@@ -1767,7 +1899,7 @@
               30,
               mode.label,
               false,
-              active ? COLORS.copper : '#244530',
+              active ? COLORS.copper : p.dockBtnOff,
               () => this.game.setCentralMode(mode.id),
               10.5
             );
@@ -1829,9 +1961,9 @@
 
       ctx.save();
       roundRect(ctx, 26, dockY, W - 52, dockH, 12);
-      ctx.fillStyle = 'rgba(13, 28, 19, 0.9)';
+      ctx.fillStyle = p.dockFill;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(200, 122, 75, 0.45)';
+      ctx.strokeStyle = p.chamberBorder;
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -1839,7 +1971,7 @@
 
       if (net.hasCentralValve) {
         const isCentralFocused = slot && slot.type === 'CENTRAL';
-        ctx.fillStyle = isCentralFocused ? COLORS.amber : COLORS.cream;
+        ctx.fillStyle = isCentralFocused ? COLORS.amber : p.dockLabel;
         ctx.font = 'bold 11px Segoe UI, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText('CENTRAL REGULATOR:', curX, dockY + 29);
@@ -1862,7 +1994,7 @@
             30,
             mode.label,
             false,
-            active ? COLORS.copper : '#244530',
+            active ? COLORS.copper : p.dockBtnOff,
             () => this.game.setCentralMode(mode.id),
             11
           );
