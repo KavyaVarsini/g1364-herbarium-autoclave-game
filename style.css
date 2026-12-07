@@ -1133,3 +1133,47 @@ kbd {
     font-size: 0.8rem;
   }
 }
+
+.setting-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  padding-right: 10px;
+}
+
+.setting-hint {
+  font-size: 0.72rem;
+  color: var(--sage-light);
+  line-height: 1.25;
+}
+
+/* ACCESSIBILITY & HIGH-CONTRAST MODES */
+body.colorblind-mode .tide-pill.ebb {
+  background: rgba(86, 180, 233, 0.25);
+  border: 1.5px solid #56b4e9;
+  color: #bce4fa;
+}
+
+body.colorblind-mode .tide-pill.flood {
+  background: rgba(230, 159, 0, 0.25);
+  border: 1.5px dashed #f0e442;
+  color: #fff2a6;
+}
+
+body.colorblind-mode .contam-fill {
+  background: linear-gradient(90deg, #009e73, #f0e442, #d55e00);
+}
+
+body.colorblind-mode .telemetry-card.alert {
+  border: 2px dashed #ff944d;
+}
+
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

@@ -45,6 +45,8 @@
       this.draggingChamber = null;
       this.dragStartY = 0;
       this.dragStartValve = 0;
+      this.colorblindMode = false;
+      this.reducedMotion = false;
       this.briefingRegions = {
         gauge: null,
         cylinder: null,
@@ -55,6 +57,11 @@
         chamberTwo: null
       };
       this.bgLeaves = this._generateBgLeaves(this.logicalWidth);
+    }
+
+    setAccessibility({ colorblindMode, reducedMotion } = {}) {
+      if (colorblindMode !== undefined) this.colorblindMode = Boolean(colorblindMode);
+      if (reducedMotion !== undefined) this.reducedMotion = Boolean(reducedMotion);
     }
 
     getCanvasRegionRect(key) {
@@ -274,7 +281,8 @@
       const beamCount = W < 700 ? 2 : 4;
       const beamStep = W / beamCount;
       for (let i = 0; i < beamCount; i++) {
-        const bx = beamStep * 0.22 + i * beamStep + Math.sin(t * 0.25 + i) * 10;
+        const sway = this.reducedMotion ? 0 : Math.sin(t * 0.25 + i) * 10;
+        const bx = beamStep * 0.22 + i * beamStep + sway;
         const beam = ctx.createLinearGradient(bx, 0, bx + 110, H * 0.78);
         beam.addColorStop(0, 'rgba(167, 211, 222, 0.085)');
         beam.addColorStop(1, 'rgba(167, 211, 222, 0)');
@@ -333,7 +341,8 @@
       ctx.beginPath();
       ctx.moveTo(0, H);
       for (let x = 0; x <= W; x += 24) {
-        const y = H - 85 + Math.sin(x * 0.015 + t * 1.4) * 7;
+        const waveY = this.reducedMotion ? 0 : Math.sin(x * 0.015 + t * 1.4) * 7;
+        const y = H - 85 + waveY;
         ctx.lineTo(x, y);
       }
       ctx.lineTo(W, H);
@@ -359,12 +368,23 @@
       ctx.lineTo(W, topY);
       ctx.stroke();
 
-      // Animated water waves
-      const waveColor =
-        tide.phase === 'EBB' ? 'rgba(91, 154, 169, 0.42)' : 'rgba(224, 164, 75, 0.34)';
-      const deepColor =
-        tide.phase === 'EBB' ? 'rgba(45, 108, 128, 0.55)' : 'rgba(168, 110, 48, 0.42)';
+      // Animated water waves (calm flat water in Reduced Motion)
+      const waveColor = this.colorblindMode
+        ? tide.phase === 'EBB'
+          ? 'rgba(86, 180, 233, 0.44)'
+          : 'rgba(230, 159, 0, 0.38)'
+        : tide.phase === 'EBB'
+        ? 'rgba(91, 154, 169, 0.42)'
+        : 'rgba(224, 164, 75, 0.34)';
+      const deepColor = this.colorblindMode
+        ? tide.phase === 'EBB'
+          ? 'rgba(42, 118, 168, 0.56)'
+          : 'rgba(180, 118, 12, 0.44)'
+        : tide.phase === 'EBB'
+        ? 'rgba(45, 108, 128, 0.55)'
+        : 'rgba(168, 110, 48, 0.42)';
 
+      const waveOffset = this.reducedMotion ? 0 : this.game.tide.waveOffset;
       const drawWave = (amp, freq, yOff, fill) => {
         ctx.fillStyle = fill;
         ctx.beginPath();
@@ -373,7 +393,7 @@
           const y =
             topY +
             yOff +
-            Math.sin(x * freq - this.game.tide.waveOffset * 0.03) * amp;
+            (this.reducedMotion ? 0 : Math.sin(x * freq - waveOffset * 0.03) * amp);
           ctx.lineTo(x, y);
         }
         ctx.lineTo(W, H);
@@ -390,7 +410,9 @@
       ctx.textAlign = 'center';
       const arrowChar = tide.direction < 0 ? '◀' : '▶';
       const chevronSpacing = isCompact ? 110 : 140;
-      const shift = ((this.game.tide.waveOffset * 0.7) % chevronSpacing + chevronSpacing) % chevronSpacing;
+      const shift = this.reducedMotion
+        ? chevronSpacing * 0.5
+        : ((waveOffset * 0.7) % chevronSpacing + chevronSpacing) % chevronSpacing;
       for (let x = -70 + shift; x < W + 70; x += chevronSpacing) {
         ctx.fillText(`${arrowChar} ${arrowChar}`, x, topY + (isCompact ? 51 : 62));
       }
@@ -438,8 +460,8 @@
         h: barH + 4
       };
 
-      // Flash overlay on tide reversal
-      if (tide.transitionFlash > 0) {
+      // Flash overlay on tide reversal (suppressed in Reduced Motion)
+      if (tide.transitionFlash > 0 && !this.reducedMotion) {
         ctx.fillStyle = `rgba(167, 211, 222, ${tide.transitionFlash * 0.25})`;
         ctx.fillRect(0, topY, W, H - topY);
       }
@@ -668,16 +690,22 @@
 
       let borderColor = 'rgba(200, 122, 75, 0.55)';
       if (status === 'HIGH_WARN' || status === 'CRITICAL') {
-        const pulse = 0.5 + 0.5 * Math.sin(ch.warningPulse);
-        borderColor = `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
+        const pulse = this.reducedMotion ? 0.85 : 0.5 + 0.5 * Math.sin(ch.warningPulse);
+        borderColor = this.colorblindMode
+          ? `rgba(255, 148, 77, ${0.65 + pulse * 0.35})`
+          : `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
       } else if (status === 'STERILIZED') {
-        borderColor = COLORS.sageLight;
+        borderColor = this.colorblindMode ? '#5eead4' : COLORS.sageLight;
       } else if (isSelected) {
         borderColor = COLORS.amber;
       }
       ctx.strokeStyle = borderColor;
       ctx.lineWidth = isSelected ? 3 : 2;
+      if (this.colorblindMode && (status === 'HIGH_WARN' || status === 'CRITICAL')) {
+        ctx.setLineDash([8, 4]);
+      }
       ctx.stroke();
+      ctx.setLineDash([]);
 
       // Header row: Chamber label + specimen name + sequence badge
       const compactHeader = r.w < 220;
@@ -703,15 +731,27 @@
       ctx.textAlign = 'center';
       ctx.font = 'bold 11px Consolas, monospace';
       const rateSign = ch.netRate >= 0 ? '+' : '';
-      const rateColor =
-        status === 'HIGH_WARN'
-          ? '#ff8f7c'
+      const rateColor = this.colorblindMode
+        ? status === 'HIGH_WARN'
+          ? '#ffb366'
           : status === 'SAFE'
-          ? COLORS.sageLight
-          : COLORS.glassBright;
+          ? '#5eead4'
+          : '#8bd3f7'
+        : status === 'HIGH_WARN'
+        ? '#ff8f7c'
+        : status === 'SAFE'
+        ? COLORS.sageLight
+        : COLORS.glassBright;
+      const statusTag = this.colorblindMode
+        ? status === 'HIGH_WARN' || status === 'CRITICAL'
+          ? '▲ '
+          : status === 'SAFE'
+          ? '✓ '
+          : ''
+        : '';
       ctx.fillStyle = rateColor;
       ctx.fillText(
-        `${Math.round(ch.pressure)} kPa (${rateSign}${ch.netRate.toFixed(1)}/s)`,
+        `${statusTag}${Math.round(ch.pressure)} kPa (${rateSign}${ch.netRate.toFixed(1)}/s)`,
         cx,
         gaugeY + 46
       );
@@ -830,12 +870,14 @@
         }
       });
 
-      // Steam particles rising from cylinder top
-      for (const p of ch.steamParticles) {
-        ctx.fillStyle = `rgba(244, 239, 230, ${Math.max(0, p.life / p.maxLife) * 0.55})`;
-        ctx.beginPath();
-        ctx.arc(cx + p.dx, cylY + p.dy, p.r, 0, Math.PI * 2);
-        ctx.fill();
+      // Steam particles rising from cylinder top (omitted in Reduced Motion)
+      if (!this.reducedMotion) {
+        for (const p of ch.steamParticles) {
+          ctx.fillStyle = `rgba(244, 239, 230, ${Math.max(0, p.life / p.maxLife) * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(cx + p.dx, cylY + p.dy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // VALVE CONTROL DECK
@@ -1005,16 +1047,22 @@
 
       let borderColor = 'rgba(200, 122, 75, 0.55)';
       if (status === 'HIGH_WARN' || status === 'CRITICAL') {
-        const pulse = 0.5 + 0.5 * Math.sin(ch.warningPulse);
-        borderColor = `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
+        const pulse = this.reducedMotion ? 0.85 : 0.5 + 0.5 * Math.sin(ch.warningPulse);
+        borderColor = this.colorblindMode
+          ? `rgba(255, 148, 77, ${0.65 + pulse * 0.35})`
+          : `rgba(201, 74, 56, ${0.6 + pulse * 0.4})`;
       } else if (status === 'STERILIZED') {
-        borderColor = COLORS.sageLight;
+        borderColor = this.colorblindMode ? '#5eead4' : COLORS.sageLight;
       } else if (isSelected) {
         borderColor = COLORS.amber;
       }
       ctx.strokeStyle = borderColor;
       ctx.lineWidth = isSelected ? 2.5 : 1.75;
+      if (this.colorblindMode && (status === 'HIGH_WARN' || status === 'CRITICAL')) {
+        ctx.setLineDash([7, 3]);
+      }
       ctx.stroke();
+      ctx.setLineDash([]);
 
       // Header row
       ctx.fillStyle = COLORS.cream;
@@ -1041,15 +1089,27 @@
       ctx.textAlign = 'center';
       ctx.font = 'bold 10.5px Consolas, monospace';
       const rateSign = ch.netRate >= 0 ? '+' : '';
-      const rateColor =
-        status === 'HIGH_WARN'
-          ? '#ff8f7c'
+      const rateColor = this.colorblindMode
+        ? status === 'HIGH_WARN'
+          ? '#ffb366'
           : status === 'SAFE'
-          ? COLORS.sageLight
-          : COLORS.glassBright;
+          ? '#5eead4'
+          : '#8bd3f7'
+        : status === 'HIGH_WARN'
+        ? '#ff8f7c'
+        : status === 'SAFE'
+        ? COLORS.sageLight
+        : COLORS.glassBright;
+      const statusTag = this.colorblindMode
+        ? status === 'HIGH_WARN' || status === 'CRITICAL'
+          ? '▲ '
+          : status === 'SAFE'
+          ? '✓ '
+          : ''
+        : '';
       ctx.fillStyle = rateColor;
       ctx.fillText(
-        `${Math.round(ch.pressure)} (${rateSign}${ch.netRate.toFixed(1)})`,
+        `${statusTag}${Math.round(ch.pressure)} (${rateSign}${ch.netRate.toFixed(1)})`,
         leftCx,
         gaugeCy + gaugeR + 14,
         r.w * 0.46
@@ -1164,11 +1224,13 @@
         }
       });
 
-      for (const p of ch.steamParticles) {
-        ctx.fillStyle = `rgba(244, 239, 230, ${Math.max(0, p.life / p.maxLife) * 0.5})`;
-        ctx.beginPath();
-        ctx.arc(cylCx + p.dx * 0.65, cylY + p.dy * 0.7, p.r * 0.8, 0, Math.PI * 2);
-        ctx.fill();
+      if (!this.reducedMotion) {
+        for (const p of ch.steamParticles) {
+          ctx.fillStyle = `rgba(244, 239, 230, ${Math.max(0, p.life / p.maxLife) * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(cylCx + p.dx * 0.65, cylY + p.dy * 0.7, p.r * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Lower Valve Control Deck
@@ -1325,7 +1387,7 @@
       ctx.fillStyle = COLORS.cream;
       ctx.fill();
 
-      // Zone arcs
+      // Zone arcs (colorblind-safe Okabe-Ito palette + distinct markers when enabled)
       const drawZone = (v0, v1, color) => {
         ctx.beginPath();
         ctx.arc(cx, cy, radius - 6, angleFor(v0), angleFor(v1));
@@ -1333,10 +1395,69 @@
         ctx.lineWidth = 7;
         ctx.stroke();
       };
-      drawZone(0, ch.safeMin, COLORS.glassBlue);
-      drawZone(ch.safeMin, ch.safeMax, COLORS.botanicalGreen);
-      drawZone(ch.safeMax, ch.criticalMax, COLORS.amber);
-      drawZone(ch.criticalMax, maxScale, COLORS.red);
+      if (this.colorblindMode) {
+        drawZone(0, ch.safeMin, '#56b4e9');
+        drawZone(ch.safeMin, ch.safeMax, '#009e73');
+        drawZone(ch.safeMax, ch.criticalMax, '#f0e442');
+        drawZone(ch.criticalMax, maxScale, '#d55e00');
+
+        // Crisp inner safe-band ring for instant visual contrast
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 11.5, angleFor(ch.safeMin), angleFor(ch.safeMax));
+        ctx.strokeStyle = '#007a5a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Caution band radial hatch ticks
+        ctx.strokeStyle = '#2b2408';
+        ctx.lineWidth = 1.4;
+        for (let v = ch.safeMax + 6; v < ch.criticalMax - 2; v += 9) {
+          const a = angleFor(v);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (radius - 9.5), cy + Math.sin(a) * (radius - 9.5));
+          ctx.lineTo(cx + Math.cos(a) * (radius - 2.5), cy + Math.sin(a) * (radius - 2.5));
+          ctx.stroke();
+        }
+
+        // Bold protruding boundary ticks at safeMin, safeMax, and criticalMax
+        const drawBoundaryTick = (val, tickColor) => {
+          const a = angleFor(val);
+          ctx.strokeStyle = '#13281b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (radius - 13), cy + Math.sin(a) * (radius - 13));
+          ctx.lineTo(cx + Math.cos(a) * (radius + 1), cy + Math.sin(a) * (radius + 1));
+          ctx.stroke();
+
+          ctx.strokeStyle = tickColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (radius - 12), cy + Math.sin(a) * (radius - 12));
+          ctx.lineTo(cx + Math.cos(a) * (radius), cy + Math.sin(a) * (radius));
+          ctx.stroke();
+        };
+        drawBoundaryTick(ch.safeMin, '#ffffff');
+        drawBoundaryTick(ch.safeMax, '#ffffff');
+        drawBoundaryTick(ch.criticalMax, '#ff4d00');
+
+        // Zone callout glyphs ('OK' inside safe arc, '!' in critical arc) on standard gauges
+        if (radius >= 32) {
+          const midSafe = angleFor((ch.safeMin + ch.safeMax) / 2);
+          const midCrit = angleFor((ch.criticalMax + maxScale) / 2);
+          ctx.font = 'bold 8px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#0c4a35';
+          ctx.fillText('OK', cx + Math.cos(midSafe) * (radius - 17), cy + Math.sin(midSafe) * (radius - 17));
+          ctx.fillStyle = '#a83300';
+          ctx.fillText('!', cx + Math.cos(midCrit) * (radius - 16), cy + Math.sin(midCrit) * (radius - 16));
+        }
+      } else {
+        drawZone(0, ch.safeMin, COLORS.glassBlue);
+        drawZone(ch.safeMin, ch.safeMax, COLORS.botanicalGreen);
+        drawZone(ch.safeMax, ch.criticalMax, COLORS.amber);
+        drawZone(ch.criticalMax, maxScale, COLORS.red);
+      }
 
       // Tick marks
       ctx.strokeStyle = '#334237';
@@ -1350,8 +1471,8 @@
       }
 
       // Needle
-      const nAngle = angleFor(ch.displayPressure);
-      ctx.strokeStyle = ch.pressure > ch.safeMax ? COLORS.red : '#1d2d22';
+      const nAngle = angleFor(this.reducedMotion ? ch.pressure : ch.displayPressure);
+      ctx.strokeStyle = ch.pressure > ch.safeMax ? (this.colorblindMode ? '#d55e00' : COLORS.red) : '#1d2d22';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -1554,6 +1675,7 @@
     }
 
     _drawSpores(ctx) {
+      if (this.reducedMotion) return;
       const contam = this.game.contamination;
       ctx.save();
       for (const s of contam.spores) {
@@ -1777,6 +1899,7 @@
     }
 
     _drawGrandVictoryEffects(ctx, W, H, t) {
+      if (this.reducedMotion) return;
       ctx.save();
       for (const p of this.game.grandVictoryParticles) {
         ctx.save();

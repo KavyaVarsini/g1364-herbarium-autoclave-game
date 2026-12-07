@@ -18,7 +18,9 @@
   const DEFAULT_SETTINGS = {
     soundEnabled: true,
     volume: 0.6,
-    showHints: true
+    showHints: true,
+    colorblindMode: false,
+    reducedMotion: false
   };
 
   function loadJSON(key, fallback) {
@@ -58,7 +60,21 @@
     const renderer = new ConservatoryRenderer(canvas, game);
 
     let progress = loadJSON(STORAGE_PROGRESS_KEY, DEFAULT_PROGRESS);
+    const hasSavedSettings = (() => {
+      try {
+        return Boolean(localStorage.getItem(STORAGE_SETTINGS_KEY));
+      } catch (_) {
+        return false;
+      }
+    })();
     let settings = loadJSON(STORAGE_SETTINGS_KEY, DEFAULT_SETTINGS);
+    if (
+      !hasSavedSettings &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      settings.reducedMotion = true;
+    }
     let returnScreenAfterOverlay = 'menu';
 
     // Apply initial audio settings
@@ -91,6 +107,8 @@
       settingSound: document.getElementById('setting-sound'),
       settingVolume: document.getElementById('setting-volume'),
       settingHints: document.getElementById('setting-hints'),
+      settingColorblind: document.getElementById('setting-colorblind'),
+      settingReducedMotion: document.getElementById('setting-reduced-motion'),
       briefingOverlay: document.getElementById('briefing-overlay'),
       briefingSpotlight: document.getElementById('briefing-spotlight'),
       briefingCard: document.getElementById('briefing-card'),
@@ -186,6 +204,16 @@
       els.settingSound.checked = on;
       els.settingVolume.value = Math.round(settings.volume * 100);
       els.settingHints.checked = settings.showHints;
+    }
+
+    function syncAccessibilityUI() {
+      const cb = Boolean(settings.colorblindMode);
+      const rm = Boolean(settings.reducedMotion);
+      document.body.classList.toggle('colorblind-mode', cb);
+      document.body.classList.toggle('reduced-motion', rm);
+      renderer.setAccessibility({ colorblindMode: cb, reducedMotion: rm });
+      if (els.settingColorblind) els.settingColorblind.checked = cb;
+      if (els.settingReducedMotion) els.settingReducedMotion.checked = rm;
     }
 
     function refreshMenuSummary() {
@@ -947,6 +975,22 @@
       updateHintBanner();
     });
 
+    if (els.settingColorblind) {
+      els.settingColorblind.addEventListener('change', (e) => {
+        settings.colorblindMode = e.target.checked;
+        saveJSON(STORAGE_SETTINGS_KEY, settings);
+        syncAccessibilityUI();
+      });
+    }
+
+    if (els.settingReducedMotion) {
+      els.settingReducedMotion.addEventListener('change', (e) => {
+        settings.reducedMotion = e.target.checked;
+        saveJSON(STORAGE_SETTINGS_KEY, settings);
+        syncAccessibilityUI();
+      });
+    }
+
     document.getElementById('btn-reset-progress').addEventListener('click', () => {
       progress = JSON.parse(JSON.stringify(DEFAULT_PROGRESS));
       saveJSON(STORAGE_PROGRESS_KEY, progress);
@@ -1179,6 +1223,7 @@
     // Initial UI setup
     syncCodexFromCompleted();
     syncSoundUI();
+    syncAccessibilityUI();
     refreshMenuSummary();
     showScreen('menu');
     syncCanvasSize();
