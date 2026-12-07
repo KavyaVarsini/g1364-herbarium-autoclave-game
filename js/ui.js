@@ -1519,6 +1519,40 @@
       ctx.restore();
     }
 
+    renderSpecimenThumbnail(canvasEl, type, unlocked) {
+      const size = 68;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = size * dpr;
+      canvasEl.height = size * dpr;
+      const ctx = canvasEl.getContext('2d');
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const bg = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size * 0.7);
+      bg.addColorStop(0, unlocked ? '#244d35' : '#14261c');
+      bg.addColorStop(1, '#0e1d14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      if (unlocked) {
+        // Subtle copper capsule caps
+        ctx.fillStyle = COLORS.copperDark;
+        ctx.fillRect(8, 5, size - 16, 4);
+        ctx.fillRect(8, size - 9, size - 16, 4);
+        this._drawSpecimen(ctx, type, size / 2, size / 2, true);
+      } else {
+        ctx.globalAlpha = 0.22;
+        this._drawSpecimen(ctx, type, size / 2, size / 2, false);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(244, 239, 230, 0.55)';
+        ctx.font = 'bold 20px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', size / 2, size / 2);
+      }
+      ctx.restore();
+    }
+
     _drawSpores(ctx) {
       const contam = this.game.contamination;
       ctx.save();

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { TideSystem } = require('../js/tideSystem.js');
 const { ContaminationSystem } = require('../js/contamination.js');
 const { AutoclaveNetwork } = require('../js/autoclave.js');
-const { LEVELS, getLevelConfig } = require('../js/levels.js');
+const { LEVELS, getLevelConfig, SPECIMEN_CATALOG } = require('../js/levels.js');
 const { HerbariumGame } = require('../js/game.js');
 
 test('Pressure increases and decreases according to valve levels and tide drift', () => {
@@ -365,4 +365,22 @@ test('Central manifold modes, sequence order, barriers, and pause/resume work pr
   cShielded.resume();
   cShielded.update(0.05);
   assert.ok(cShielded.elapsedTime > tPaused);
+});
+
+test('Specimen catalog covers all chambers and fires onChamberSterilized unlock hook', () => {
+  const totalChambers = LEVELS.reduce((acc, lvl) => acc + lvl.chambers.length, 0);
+  assert.equal(SPECIMEN_CATALOG.length, totalChambers);
+  assert.ok(SPECIMEN_CATALOG.every((s) => s.displayName && s.latinName && s.notes && s.safeMax > s.safeMin));
+
+  const unlocked = [];
+  const game = new HerbariumGame({
+    onChamberSterilized: (ch, levelId) => unlocked.push(`${levelId}:${ch.id}`)
+  }).startLevel(1);
+
+  game.network.chambers[0].pressure = 80;
+  for (let i = 0; i < 300 && game.status === 'PLAYING'; i++) {
+    game.update(0.05);
+  }
+  assert.equal(game.status, 'VICTORY');
+  assert.deepEqual(unlocked, ['1:c1']);
 });

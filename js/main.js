@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  const { AudioEngine, HerbariumGame, ConservatoryRenderer, LEVELS } = window.Herbarium;
+  const { AudioEngine, HerbariumGame, ConservatoryRenderer, LEVELS, SPECIMEN_CATALOG } =
+    window.Herbarium;
 
   const STORAGE_PROGRESS_KEY = 'g1364_herbarium_progress';
   const STORAGE_SETTINGS_KEY = 'g1364_herbarium_settings';
@@ -9,6 +10,7 @@
   const DEFAULT_PROGRESS = {
     unlockedLevel: 1,
     completed: {}, // { [levelId]: { rating, bestTime } }
+    codex: {}, // { ["levelId:chamberId"]: { unlocked: true, bestRating: 'S'|'A'|'B'|'C'|null, count: number } }
     briefingCompleted: false,
     mechanicBriefingsSeen: {} // { [levelId]: true }
   };
@@ -81,7 +83,11 @@
       btnHudSound: document.getElementById('btn-hud-sound'),
       btnMenuSound: document.getElementById('btn-menu-sound'),
       menuProgressSummary: document.getElementById('menu-progress-summary'),
+      menuCodexCount: document.getElementById('menu-codex-count'),
       levelsGrid: document.getElementById('levels-grid'),
+      codexGrid: document.getElementById('codex-grid'),
+      codexSummary: document.getElementById('codex-summary'),
+      codexFilterBtns: Array.from(document.querySelectorAll('[data-codex-filter]')),
       settingSound: document.getElementById('setting-sound'),
       settingVolume: document.getElementById('setting-volume'),
       settingHints: document.getElementById('setting-hints'),
@@ -105,6 +111,7 @@
       screens: {
         menu: document.getElementById('screen-menu'),
         levels: document.getElementById('screen-levels'),
+        codex: document.getElementById('screen-codex'),
         howto: document.getElementById('screen-howto'),
         settings: document.getElementById('screen-settings'),
         pause: document.getElementById('screen-pause'),
@@ -112,6 +119,53 @@
         gameover: document.getElementById('screen-gameover')
       }
     };
+
+    const RATING_RANK = { S: 4, A: 3, B: 2, C: 1 };
+    let codexFilter = 'all';
+
+    function recordCodexSpecimen(levelId, chamberId, rating = null, incrementCount = false) {
+      progress.codex = progress.codex || {};
+      const key = `${levelId}:${chamberId}`;
+      const existing = progress.codex[key] || { unlocked: true, bestRating: null, count: 0 };
+      let bestRating = existing.bestRating || null;
+      if (rating && (!bestRating || (RATING_RANK[rating] || 0) > (RATING_RANK[bestRating] || 0))) {
+        bestRating = rating;
+      }
+      progress.codex[key] = {
+        unlocked: true,
+        bestRating,
+        count: (existing.count || 0) + (incrementCount ? 1 : 0)
+      };
+    }
+
+    function syncCodexFromCompleted() {
+      progress.codex = progress.codex || {};
+      let changed = false;
+      for (const [lvlId, record] of Object.entries(progress.completed || {})) {
+        const lvl = LEVELS.find((l) => l.id === Number(lvlId));
+        if (!lvl) continue;
+        for (const ch of lvl.chambers) {
+          const key = `${lvl.id}:${ch.id}`;
+          const prev = progress.codex[key];
+          if (
+            !prev ||
+            !prev.unlocked ||
+            (record.rating &&
+              (!prev.bestRating ||
+                (RATING_RANK[record.rating] || 0) > (RATING_RANK[prev.bestRating] || 0)))
+          ) {
+            recordCodexSpecimen(lvl.id, ch.id, record.rating || null, !prev);
+            changed = true;
+          }
+        }
+      }
+      if (changed) saveJSON(STORAGE_PROGRESS_KEY, progress);
+    }
+
+    function getUnlockedCodexCount() {
+      const codex = progress.codex || {};
+      return SPECIMEN_CATALOG.filter((item) => codex[item.key] && codex[item.key].unlocked).length;
+    }
 
     function showScreen(name) {
       Object.entries(els.screens).forEach(([key, el]) => {
@@ -137,11 +191,107 @@
     function refreshMenuSummary() {
       const doneCount = Object.keys(progress.completed || {}).length;
       els.menuProgressSummary.textContent = `${doneCount} / ${LEVELS.length} Protocols Completed`;
+      if (els.menuCodexCount) {
+        els.menuCodexCount.textContent = `${getUnlockedCodexCount()}/${SPECIMEN_CATALOG.length}`;
+      }
       const playBtn = document.getElementById('btn-play');
       playBtn.textContent =
         progress.unlockedLevel > 1
           ? `Continue (Level ${progress.unlockedLevel})`
           : 'Play Conservatory';
+    }
+
+    function renderCodexGrid() {
+      const codex = progress.codex || {};
+      const unlockedCount = getUnlockedCodexCount();
+      els.codexSummary.textContent = `${unlockedCount} / ${SPECIMEN_CATALOG.length} Specimens Cataloged`;
+
+      els.codexFilterBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.codexFilter === codexFilter);
+      });
+
+      const items = SPECIMEN_CATALOG.filter((spec) => {
+        const isUnlocked = Boolean(codex[spec.key] && codex[spec.key].unlocked);
+        if (codexFilter === 'unlocked') return isUnlocked;
+        if (codexFilter === 'locked') return !isUnlocked;
+        return true;
+      });
+
+      els.codexGrid.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'codex-empty';
+        empty.textContent =
+          codexFilter === 'unlocked'
+            ? 'No specimens cataloged yet. Sterilize trays in the conservatory to unlock field-guide entries.'
+            : 'All botanical specimens have been cataloged!';
+        els.codexGrid.appendChild(empty);
+        return;
+      }
+
+      items.forEach((spec) => {
+        const entry = codex[spec.key];
+        const unlocked = Boolean(entry && entry.unlocked);
+
+        const card = document.createElement('article');
+        card.className = `codex-card ${unlocked ? 'unlocked' : 'locked'}`;
+
+        const top = document.createElement('div');
+        top.className = 'codex-card-top';
+
+        const thumb = document.createElement('canvas');
+        thumb.className = 'codex-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        renderer.renderSpecimenThumbnail(thumb, spec.specimenType, unlocked);
+
+        const headInfo = document.createElement('div');
+        headInfo.className = 'codex-head-info';
+
+        const badges = document.createElement('div');
+        badges.className = 'codex-badges';
+        const lvlTag = document.createElement('span');
+        lvlTag.className = 'codex-level-tag';
+        lvlTag.textContent = `${spec.levelCode} · CH ${spec.chamberLabel}`;
+        badges.appendChild(lvlTag);
+
+        if (unlocked) {
+          const ratingPill = document.createElement('span');
+          ratingPill.className = 'codex-rating-pill';
+          ratingPill.textContent = entry.bestRating
+            ? `Best: ${entry.bestRating}`
+            : 'Cataloged';
+          badges.appendChild(ratingPill);
+        }
+
+        const title = document.createElement('h3');
+        title.textContent = unlocked ? spec.displayName : 'Unclassified Specimen';
+
+        const latin = document.createElement('div');
+        latin.className = 'codex-latin';
+        latin.textContent = unlocked ? spec.latinName : `Found in ${spec.levelTitle}`;
+
+        headInfo.append(badges, title, latin);
+        top.append(thumb, headInfo);
+
+        const note = document.createElement('p');
+        note.className = 'codex-note';
+        note.textContent = unlocked
+          ? spec.notes
+          : `Sterilize Chamber ${spec.chamberLabel} in ${spec.levelCode} (${spec.levelTitle}) to unlock botanical field notes.`;
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'codex-meta-row';
+        const safeSpan = document.createElement('span');
+        safeSpan.textContent = unlocked ? `Safe: ${spec.safeMin}–${spec.safeMax} kPa` : 'Safe: ??? kPa';
+        const countSpan = document.createElement('span');
+        countSpan.textContent = unlocked
+          ? `Sterilized ×${Math.max(1, entry.count || 1)}`
+          : 'Locked';
+        metaRow.append(safeSpan, countSpan);
+
+        card.append(top, note, metaRow);
+        els.codexGrid.appendChild(card);
+      });
     }
 
     function renderLevelsGrid() {
@@ -638,6 +788,9 @@
         const bestTime = prev ? Math.min(prev.bestTime, elapsed) : elapsed;
 
         progress.completed[lvlId] = { rating: bestRating, bestTime };
+        for (const ch of game.network.chambers) {
+          recordCodexSpecimen(lvlId, ch.id, game.rating, false);
+        }
         if (lvlId >= progress.unlockedLevel && lvlId < LEVELS.length) {
           progress.unlockedLevel = lvlId + 1;
         }
@@ -678,6 +831,11 @@
     }
 
     game.onStateChange = handleStateChange;
+    game.onChamberSterilized = (ch, levelId) => {
+      recordCodexSpecimen(levelId, ch.id, null, true);
+      saveJSON(STORAGE_PROGRESS_KEY, progress);
+      refreshMenuSummary();
+    };
 
     // Button Bindings
     document.getElementById('btn-play').addEventListener('click', () => {
@@ -719,6 +877,23 @@
     document.getElementById('btn-levels').addEventListener('click', () => {
       renderLevelsGrid();
       showScreen('levels');
+    });
+
+    document.getElementById('btn-codex').addEventListener('click', () => {
+      renderCodexGrid();
+      showScreen('codex');
+    });
+
+    document.getElementById('btn-codex-back').addEventListener('click', () => {
+      refreshMenuSummary();
+      showScreen('menu');
+    });
+
+    els.codexFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        codexFilter = btn.dataset.codexFilter || 'all';
+        renderCodexGrid();
+      });
     });
 
     document.getElementById('btn-levels-back').addEventListener('click', () => {
@@ -777,6 +952,7 @@
       saveJSON(STORAGE_PROGRESS_KEY, progress);
       refreshMenuSummary();
       renderLevelsGrid();
+      renderCodexGrid();
     });
 
     // HUD & Overlay Action Buttons
@@ -1001,6 +1177,7 @@
     };
 
     // Initial UI setup
+    syncCodexFromCompleted();
     syncSoundUI();
     refreshMenuSummary();
     showScreen('menu');

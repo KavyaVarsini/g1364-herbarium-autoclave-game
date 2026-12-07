@@ -22,6 +22,7 @@
     constructor(options = {}) {
       this.audio = options.audio || null;
       this.onStateChange = options.onStateChange || null;
+      this.onChamberSterilized = options.onChamberSterilized || null;
       this.canvasWidth = options.width || 1100;
       this.canvasHeight = options.height || 580;
 
@@ -262,6 +263,9 @@
       for (const ch of netResult.newlySterilized) {
         this.contamination.purge(8);
         if (this.audio) this.audio.playTraySterilized();
+        if (typeof this.onChamberSterilized === 'function') {
+          this.onChamberSterilized(ch, this.currentLevelId);
+        }
       }
 
       // High-pressure audio warning tick

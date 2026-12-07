@@ -317,6 +317,31 @@ body {
   margin-top: 14px;
 }
 
+.menu-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.menu-btn-row .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 10px;
+  font-size: 0.9rem;
+}
+
+.codex-count-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(224, 164, 75, 0.22);
+  color: var(--soft-amber);
+  border: 1px solid rgba(224, 164, 75, 0.45);
+}
+
 .btn {
   padding: 11px 18px;
   border-radius: 10px;
@@ -460,6 +485,165 @@ body {
   font-size: 0.78rem;
   color: var(--glass-bright);
   margin-top: 4px;
+}
+
+/* HERBARIUM CODEX */
+.codex-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  background: rgba(13, 28, 19, 0.72);
+  border: 1px solid rgba(127, 163, 133, 0.28);
+  border-radius: 10px;
+}
+
+.codex-summary {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--sage-light);
+}
+
+.codex-filters {
+  display: flex;
+  gap: 6px;
+}
+
+.codex-filter-btn {
+  background: rgba(244, 239, 230, 0.08);
+  border: 1px solid rgba(127, 163, 133, 0.35);
+  color: var(--cream-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.codex-filter-btn.active {
+  background: linear-gradient(135deg, var(--warm-copper), var(--copper-dark));
+  border-color: rgba(244, 239, 230, 0.4);
+  color: var(--muted-cream);
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  gap: 12px;
+}
+
+.codex-card {
+  background: rgba(13, 28, 19, 0.82);
+  border: 1.5px solid rgba(127, 163, 133, 0.4);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.codex-card.unlocked {
+  border-color: rgba(200, 122, 75, 0.55);
+}
+
+.codex-card.locked {
+  opacity: 0.62;
+}
+
+.codex-card-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.codex-thumb {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(167, 211, 222, 0.4);
+  background: rgba(16, 35, 24, 0.95);
+  display: block;
+}
+
+.codex-card.locked .codex-thumb {
+  border-color: rgba(127, 163, 133, 0.25);
+}
+
+.codex-head-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.codex-badges {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.codex-level-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(91, 154, 169, 0.22);
+  color: var(--glass-bright);
+  border: 1px solid rgba(91, 154, 169, 0.45);
+}
+
+.codex-rating-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(224, 164, 75, 0.22);
+  color: var(--soft-amber);
+  border: 1px solid rgba(224, 164, 75, 0.5);
+}
+
+.codex-card h3 {
+  font-size: 0.96rem;
+  color: var(--muted-cream);
+  line-height: 1.25;
+}
+
+.codex-latin {
+  font-size: 0.74rem;
+  font-style: italic;
+  color: var(--sage-light);
+  margin-top: 2px;
+}
+
+.codex-note {
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--cream-dark);
+}
+
+.codex-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  margin-top: auto;
+  border-top: 1px solid rgba(127, 163, 133, 0.22);
+  font-size: 0.75rem;
+  color: var(--glass-bright);
+}
+
+.codex-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--sage-light);
+  font-size: 0.9rem;
 }
 
 /* HOW TO PLAY */
@@ -730,8 +914,14 @@ kbd {
   }
 
   .levels-grid,
-  .howto-grid {
+  .howto-grid,
+  .codex-grid {
     grid-template-columns: 1fr;
+  }
+
+  .menu-btn-row .btn {
+    font-size: 0.84rem;
+    padding: 10px 8px;
   }
 }
 

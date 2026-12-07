@@ -362,6 +362,97 @@
     }
   ];
 
+  const SPECIMEN_FIELD_NOTES = {
+    '1:c1': {
+      displayName: 'Dryopteris Fern',
+      latinName: 'Dryopteris filix-mas',
+      notes: 'Resilient woodland frond used to calibrate glass conservatory seals under gentle Ebb drift.'
+    },
+    '2:c1': {
+      displayName: 'Rosa Gallica',
+      latinName: 'Rosa gallica var. officinalis',
+      notes: 'Pressed apothecary rose petals that retain pigment only when held steady through opposing tidal shifts.'
+    },
+    '2:c2': {
+      displayName: 'Lavandula Sprig',
+      latinName: 'Lavandula angustifolia',
+      notes: 'Aromatic alpine spike requiring elevated autoclave pressure to arrest moisture-borne spores.'
+    },
+    '3:c1': {
+      displayName: 'Ginkgo Biloba',
+      latinName: 'Ginkgo biloba',
+      notes: 'Fan-shaped living fossil leaf sensitive to sudden surges from linked manifold neighbors.'
+    },
+    '3:c2': {
+      displayName: 'Camellia Leaf',
+      latinName: 'Camellia japonica',
+      notes: 'Waxy evergreen specimen balancing mid-manifold pressure between flanking conservatory chambers.'
+    },
+    '3:c3': {
+      displayName: 'Eucalyptus',
+      latinName: 'Eucalyptus globulus',
+      notes: 'High-pressure oil-rich foliage best stabilized by biasing manifold flow before isolating pipes.'
+    },
+    '4:c1': {
+      displayName: 'Maidenhair Fern',
+      latinName: 'Adiantum capillus-veneris',
+      notes: 'Delicate Stage 1 precursor frond; sterilizing it clears the containment sequence for downstream trays.'
+    },
+    '4:c2': {
+      displayName: 'Nightshade Blossom',
+      latinName: 'Atropa belladonna',
+      notes: 'Volatile Stage 2 alkaloid specimen delivered unsealed—requires immediate sealing and spore shielding.'
+    },
+    '4:c3': {
+      displayName: 'White Lotus',
+      latinName: 'Nymphaea alba',
+      notes: 'Stage 3 aquatic bloom demanding the highest safe pressure band once Stages 1 and 2 are complete.'
+    },
+    '5:c1': {
+      displayName: 'Monstera Frond',
+      latinName: 'Monstera deliciosa',
+      notes: 'Broad fenestrated tropical leaf anchored at the windward western flank of the Grand Herbarium.'
+    },
+    '5:c2': {
+      displayName: 'Crimson Rosa',
+      latinName: 'Rosa chinensis',
+      notes: 'Deep-crimson conservatory hybrid vulnerable to erratic Flood reversals along central copper pipes.'
+    },
+    '5:c3': {
+      displayName: 'Moon Orchid',
+      latinName: 'Phalaenopsis amabilis',
+      notes: 'Rare nocturnal epiphyte arriving unsealed; thrives under dual-barrier protection during spore storms.'
+    },
+    '5:c4': {
+      displayName: 'Sacred Lotus',
+      latinName: 'Nelumbo nucifera',
+      notes: 'Crown jewel of the G1364 archive—requires master-grade pressure control at 90–120 kPa.'
+    }
+  };
+
+  const SPECIMEN_CATALOG = [];
+  for (const lvl of LEVELS) {
+    for (const ch of lvl.chambers) {
+      const key = `${lvl.id}:${ch.id}`;
+      const meta = SPECIMEN_FIELD_NOTES[key] || {};
+      SPECIMEN_CATALOG.push({
+        key,
+        levelId: lvl.id,
+        levelCode: lvl.code,
+        levelTitle: lvl.title,
+        chamberId: ch.id,
+        chamberLabel: ch.label,
+        specimenName: ch.specimenName,
+        displayName: meta.displayName || ch.specimenName,
+        latinName: meta.latinName || 'Herbarium specimen',
+        specimenType: ch.specimenType,
+        safeMin: ch.safeMin,
+        safeMax: ch.safeMax,
+        notes: meta.notes || 'Pressed botanical specimen preserved in the conservatory archive.'
+      });
+    }
+  }
+
   function getLevelConfig(levelId) {
     const found = LEVELS.find((l) => l.id === Number(levelId));
     return found ? JSON.parse(JSON.stringify(found)) : null;
@@ -370,8 +461,9 @@
   const root = (global.Herbarium = global.Herbarium || {});
   root.LEVELS = LEVELS;
   root.getLevelConfig = getLevelConfig;
+  root.SPECIMEN_CATALOG = SPECIMEN_CATALOG;
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { LEVELS, getLevelConfig };
+    module.exports = { LEVELS, getLevelConfig, SPECIMEN_CATALOG };
   }
 })(typeof window !== 'undefined' ? window : globalThis);
