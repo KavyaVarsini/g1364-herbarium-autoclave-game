@@ -241,10 +241,9 @@
         els.menuCodexCount.textContent = `${getUnlockedCodexCount()}/${SPECIMEN_CATALOG.length}`;
       }
       const playBtn = document.getElementById('btn-play');
+      const resumeLevel = Math.max(1, Math.min(LEVELS.length, Number(progress.unlockedLevel) || 1));
       playBtn.textContent =
-        progress.unlockedLevel > 1
-          ? `Continue (Level ${progress.unlockedLevel})`
-          : 'Play Conservatory';
+        resumeLevel > 1 ? `Continue (Level ${resumeLevel})` : 'Play Conservatory';
     }
 
     function renderCodexGrid() {
