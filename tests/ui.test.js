@@ -93,3 +93,99 @@ test('Landing page Play button clamps out-of-range unlockedLevel and starts Brie
   assert.equal(envFresh.app.briefingState.mode, 'SITE');
   assert.equal(envFresh.app.game.currentLevelId, 1);
 });
+
+test('Site Briefing 5-step tutorial navigates, supports interactive valve control, freezes time, and launches Level 1', () => {
+  const env = loadApp();
+  const { byId, app } = env;
+
+  byId.get('btn-briefing').click();
+  assert.equal(app.briefingState.active, true);
+  assert.equal(app.briefingState.stepIndex, 0);
+  assert.equal(byId.get('briefing-kicker').textContent, 'SITE BRIEFING · STEP 1 OF 5');
+  assert.equal(byId.get('btn-briefing-prev').disabled, true);
+
+  // Advance to interactive Step 2 (Valve Control Deck)
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.stepIndex, 1);
+  assert.equal(byId.get('btn-briefing-prev').disabled, false);
+  assert.match(byId.get('briefing-interactive-pill').textContent, /Try it live/);
+
+  // Keyboard interactive valve test
+  env.pressKey('ArrowUp');
+  assert.equal(app.game.network.chambers[0].valveLevel, 1);
+  assert.match(byId.get('briefing-interactive-pill').textContent, /FEED \+1/);
+
+  // Simulation time must remain frozen while briefing is active
+  env.tickFrames(30, 50);
+  assert.equal(app.game.elapsedTime, 0);
+
+  // Back and forward navigation
+  byId.get('btn-briefing-prev').click();
+  assert.equal(app.briefingState.stepIndex, 0);
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.stepIndex, 1);
+
+  // Advance through steps 3, 4, 5 and begin actual game
+  byId.get('btn-briefing-next').click(); // step 3
+  byId.get('btn-briefing-next').click(); // step 4
+  byId.get('btn-briefing-next').click(); // step 5
+  assert.equal(byId.get('btn-briefing-next').textContent, 'Begin Sterilization →');
+
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.active, false);
+  assert.equal(app.game.status, 'PLAYING');
+  assert.equal(app.game.currentLevelId, 1);
+  assert.equal(app.game.network.chambers[0].valveLevel, 0); // clean reset on launch
+});
+
+test('Level 3 and Level 4 mechanic spotlights and mid-game replay work with keyboard and buttons', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 4,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: {},
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { byId, app } = env;
+
+  // Level 3 first visit triggers Level 3 Spotlight
+  app.launchLevel(3);
+  assert.equal(app.briefingState.active, true);
+  assert.equal(app.briefingState.mode, 'LEVEL3');
+  env.pressKey('ArrowUp');
+  assert.notEqual(app.game.network.centralMode, 'EQUALIZE');
+  assert.match(byId.get('briefing-interactive-pill').textContent, /Tap Begin to start/);
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.active, false);
+  assert.equal(app.game.status, 'PLAYING');
+
+  // Mid-game replay on Level 3 shows Resume Protocol
+  byId.get('btn-hud-briefing').click();
+  assert.equal(app.briefingState.active, true);
+  assert.equal(app.briefingState.midGame, true);
+  assert.equal(byId.get('btn-briefing-next').textContent, 'Resume Protocol →');
+  env.pressKey('Escape');
+  assert.equal(app.briefingState.active, false);
+  assert.equal(app.game.status, 'PLAYING');
+
+  // Level 4 first visit triggers 2-step Level 4 Spotlight with B / E keyboard shortcuts
+  app.launchLevel(4);
+  assert.equal(app.briefingState.active, true);
+  assert.equal(app.briefingState.mode, 'LEVEL4');
+  env.pressKey('b');
+  env.pressKey('e');
+  assert.equal(app.game.network.chambers[1].barrierActive, true);
+  assert.equal(app.game.network.chambers[1].sealed, true);
+  assert.match(byId.get('briefing-interactive-pill').textContent, /Tray Sealed · Shield Active/);
+
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.stepIndex, 1);
+  assert.equal(byId.get('briefing-title').textContent, 'Emergency Blow-Off Valve');
+  byId.get('btn-briefing-next').click();
+  assert.equal(app.briefingState.active, false);
+  assert.equal(app.game.status, 'PLAYING');
+});

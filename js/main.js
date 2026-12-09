@@ -490,9 +490,10 @@
         getPrompt: () => {
           const net = game.network;
           if (net && net.centralMode !== 'EQUALIZE') {
+            const actionLabel = briefingState.midGame ? 'Tap Resume Protocol to continue.' : 'Tap Begin to start.';
             return {
               done: true,
-              text: `✓ Central Regulator switched to ${net.centralMode.replace('_', ' ')}. Tap Begin to start.`
+              text: `✓ Central Regulator switched to ${net.centralMode.replace('_', ' ')}. ${actionLabel}`
             };
           }
           return {
@@ -1151,15 +1152,37 @@
         }
         const steps = getActiveBriefingSteps();
         const activeStep = steps[briefingState.stepIndex];
-        if (activeStep && activeStep.interactive && briefingState.mode === 'SITE') {
-          if (key === 'ArrowUp' || lower === 'w') {
-            e.preventDefault();
-            game.adjustChamberValve(0, 1);
-            updateBriefingInteractivePill();
-          } else if (key === 'ArrowDown' || lower === 's') {
-            e.preventDefault();
-            game.adjustChamberValve(0, -1);
-            updateBriefingInteractivePill();
+        if (activeStep && activeStep.interactive) {
+          if (briefingState.mode === 'SITE') {
+            if (key === 'ArrowUp' || lower === 'w') {
+              e.preventDefault();
+              game.adjustChamberValve(0, 1);
+              updateBriefingInteractivePill();
+            } else if (key === 'ArrowDown' || lower === 's') {
+              e.preventDefault();
+              game.adjustChamberValve(0, -1);
+              updateBriefingInteractivePill();
+            }
+          } else if (briefingState.mode === 'LEVEL3') {
+            if (key === 'ArrowUp' || lower === 'w') {
+              e.preventDefault();
+              game.cycleCentralMode(1);
+              updateBriefingInteractivePill();
+            } else if (key === 'ArrowDown' || lower === 's') {
+              e.preventDefault();
+              game.cycleCentralMode(-1);
+              updateBriefingInteractivePill();
+            }
+          } else if (briefingState.mode === 'LEVEL4') {
+            if (lower === 'b') {
+              e.preventDefault();
+              game.toggleBarrier(1);
+              updateBriefingInteractivePill();
+            } else if (lower === 'e') {
+              e.preventDefault();
+              game.sealChamber(1);
+              updateBriefingInteractivePill();
+            }
           }
         }
         return;
