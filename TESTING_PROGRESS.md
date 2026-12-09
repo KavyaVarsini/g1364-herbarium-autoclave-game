@@ -17,3 +17,13 @@
 - **Testing Result**: 12/12 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-09 18:36:46 +0530`
 - **Next Eligible Commit Time**: `2026-12-09 18:46:46 +0530`
+
+## Additional Commit 2
+- **Commit Hash**: `b507760`
+- **Commit Message**: `test: Verify demo and tutorial interactions`
+- **Feature Tested**: 5-step Site Briefing pre-game tutorial, interactive valve deck step, simulation freeze during briefing, Level 3 Central Regulator spotlight, Level 4 Containment Barrier & Emergency Blow-Off spotlight, and mid-game `?` replay.
+- **Issues Identified**: (1) Pressing `B`/`E` during Level 4 spotlight or `Up`/`Down` during Level 3 spotlight did not interact with the spotlighted control despite instructions mentioning `press B`; (2) Level 3 interactive pill prompt said `Tap Begin to start` even during mid-game replay (`Resume Protocol`).
+- **Fixes Applied**: Extended briefing `keydown` handling in `js/main.js` for Level 3 (`ArrowUp`/`W`, `ArrowDown`/`S`) and Level 4 (`B`, `E`), updated Level 3 prompt text for mid-game mode, and added tutorial/spotlight tests in `tests/ui.test.js`.
+- **Testing Result**: 14/14 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-09 18:49:26 +0530`
+- **Next Eligible Commit Time**: `2026-12-09 18:59:26 +0530`

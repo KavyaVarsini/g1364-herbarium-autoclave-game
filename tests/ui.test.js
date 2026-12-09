@@ -189,3 +189,39 @@ test('Level 3 and Level 4 mechanic spotlights and mid-game replay work with keyb
   assert.equal(app.briefingState.active, false);
   assert.equal(app.game.status, 'PLAYING');
 });
+
+test('Main menu transitions, invalid unlockedLevel clamping, and pause-to-menu hint cleanup work cleanly', () => {
+  // Invalid unlockedLevel <= 0 must clamp safely to Level 1 when Play is clicked
+  const envBad = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 0,
+        briefingCompleted: true,
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  assert.equal(envBad.byId.get('btn-play').textContent, 'Play Conservatory');
+  envBad.byId.get('btn-play').click();
+  assert.equal(envBad.app.game.status, 'PLAYING');
+  assert.equal(envBad.app.game.currentLevelId, 1);
+  assert.equal(envBad.byId.get('hint-banner').classList.contains('hidden'), false);
+
+  // Pause -> Level Selection -> Back to Main Menu must hide HUD and hint banner
+  envBad.byId.get('btn-hud-pause').click();
+  assert.deepEqual(envBad.getActiveScreens(), ['pause']);
+  envBad.byId.get('btn-pause-howto').click();
+  assert.deepEqual(envBad.getActiveScreens(), ['howto']);
+  envBad.byId.get('btn-howto-back').click();
+  assert.deepEqual(envBad.getActiveScreens(), ['pause']);
+
+  envBad.byId.get('btn-pause-levels').click();
+  assert.deepEqual(envBad.getActiveScreens(), ['levels']);
+  assert.equal(envBad.byId.get('hud-bar').classList.contains('hidden'), true);
+  assert.equal(envBad.byId.get('hint-banner').classList.contains('hidden'), true);
+
+  envBad.byId.get('btn-levels-back').click();
+  assert.deepEqual(envBad.getActiveScreens(), ['menu']);
+  assert.equal(envBad.app.game.status, 'MENU');
+});

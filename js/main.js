@@ -885,7 +885,8 @@
 
     // Button Bindings
     document.getElementById('btn-play').addEventListener('click', () => {
-      launchLevel(Math.min(LEVELS.length, progress.unlockedLevel));
+      const targetLevel = Math.max(1, Math.min(LEVELS.length, Number(progress.unlockedLevel) || 1));
+      launchLevel(targetLevel);
     });
 
     document.getElementById('btn-briefing').addEventListener('click', () => {
@@ -1047,12 +1048,15 @@
       showScreen('howto');
     });
 
-    document.getElementById('btn-pause-levels').addEventListener('click', () => {
+    function openLevelSelectionFromOverlay() {
       game.status = 'MENU';
       els.hudBar.classList.add('hidden');
+      els.hintBanner.classList.add('hidden');
       renderLevelsGrid();
       showScreen('levels');
-    });
+    }
+
+    document.getElementById('btn-pause-levels').addEventListener('click', openLevelSelectionFromOverlay);
 
     document.getElementById('btn-next-level').addEventListener('click', () => {
       const next = Math.min(LEVELS.length, game.currentLevelId + 1);
@@ -1063,23 +1067,13 @@
       launchLevel(game.currentLevelId);
     });
 
-    document.getElementById('btn-victory-levels').addEventListener('click', () => {
-      game.status = 'MENU';
-      els.hudBar.classList.add('hidden');
-      renderLevelsGrid();
-      showScreen('levels');
-    });
+    document.getElementById('btn-victory-levels').addEventListener('click', openLevelSelectionFromOverlay);
 
     document.getElementById('btn-retry').addEventListener('click', () => {
       launchLevel(game.currentLevelId);
     });
 
-    document.getElementById('btn-gameover-levels').addEventListener('click', () => {
-      game.status = 'MENU';
-      els.hudBar.classList.add('hidden');
-      renderLevelsGrid();
-      showScreen('levels');
-    });
+    document.getElementById('btn-gameover-levels').addEventListener('click', openLevelSelectionFromOverlay);
 
     // Canvas Pointer & Touch Controls
     if (window.PointerEvent) {
