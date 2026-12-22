@@ -67,3 +67,13 @@
 - **Testing Result**: 18/18 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-22 18:53:46 +0530`
 - **Next Eligible Commit Time**: `2026-12-22 19:03:46 +0530`
+
+## Additional Commit 7
+- **Commit Hash**: `7045bb4`
+- **Commit Message**: `refactor: initialize core game runner and settings management in main.js` (interactive game elements verification)
+- **Feature Tested**: HUD action buttons (`?`, Sound, Restart, Pause), canvas interactive buttons (`-`, `+`, cylinder, `Seal`, `Vent`, `Shield`, Central Regulator modes, `EMERGENCY BLOW-OFF`), disabled states during cooldowns, and hover cursor feedback.
+- **Issues Identified**: (1) Clicking HUD `?` while `PAUSED`, `VICTORY`, or `GAME_OVER` closed the active overlay and left the screen stuck without restoring it; (2) moving the pointer over the canvas while non-`PLAYING` could preserve stale `hoverId`/cursor state.
+- **Fixes Applied**: Guarded `#btn-hud-briefing` on `game.status === 'PLAYING'` in `js/main.js`, reset `hoverId` and cursor when non-`PLAYING` in `js/ui.js`, and added interactive element tests in `tests/ui.test.js`.
+- **Testing Result**: 19/19 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-22 19:39:13 +0530`
+- **Next Eligible Commit Time**: `2026-12-22 19:49:13 +0530`

@@ -448,3 +448,46 @@ test('Core mechanics: valve clamping, vent cooldown, emergency blow-off, paired 
   assert.equal(g6.network.chambers[2].sequenceBlocked, false);
   assert.ok(g6.network.chambers[2].sterilization > 0);
 });
+
+test('Game state transitions enforce valid actions per state and clean returnToMenu()', () => {
+  const states = [];
+  const game = new HerbariumGame({ onStateChange: (s) => states.push(s) });
+
+  assert.equal(game.status, 'MENU');
+  assert.equal(game.adjustChamberValve(0, 1), false);
+  assert.equal(game.ventChamber(0), false);
+  game.pause();
+  assert.equal(game.status, 'MENU');
+
+  // MENU -> PLAYING -> PAUSED -> PLAYING -> VICTORY
+  game.startLevel(1);
+  assert.equal(game.status, 'PLAYING');
+  game.pause();
+  assert.equal(game.status, 'PAUSED');
+  assert.equal(game.adjustChamberValve(0, 1), false, 'Controls must be blocked while paused');
+  game.resume();
+  assert.equal(game.status, 'PLAYING');
+
+  game.network.chambers[0].pressure = 80;
+  for (let i = 0; i < 300 && game.status === 'PLAYING'; i++) game.update(0.05);
+  assert.equal(game.status, 'VICTORY');
+  assert.equal(game.adjustChamberValve(0, 1), false, 'Controls must be blocked on VICTORY');
+
+  // VICTORY -> MENU cleans active simulation state
+  game.returnToMenu();
+  assert.equal(game.status, 'MENU');
+  assert.equal(game.network, null);
+  assert.equal(game.tide, null);
+  assert.equal(game.contamination, null);
+
+  // PLAYING -> GAME_OVER -> restartLevel() -> PLAYING
+  game.startLevel(1);
+  game.network.chambers[0].pressure = 141;
+  game.setChamberValve(0, 2);
+  game.update(0.05);
+  assert.equal(game.status, 'GAME_OVER');
+  assert.equal(game.setChamberValve(0, -1), false, 'Controls must be blocked on GAME_OVER');
+  game.restartLevel();
+  assert.equal(game.status, 'PLAYING');
+  assert.deepEqual(states, ['PLAYING', 'PAUSED', 'PLAYING', 'VICTORY', 'MENU', 'PLAYING', 'GAME_OVER', 'PLAYING']);
+});

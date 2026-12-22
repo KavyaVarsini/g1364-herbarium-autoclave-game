@@ -446,3 +446,51 @@ test('Interactive HUD buttons, canvas hit regions, cooldown disabling, and hover
   assert.equal(app.game.status, 'PLAYING');
   assert.equal(app.game.elapsedTime, 0);
 });
+
+test('UI overlays and HUD stay synchronized across PLAYING, PAUSED, GAME_OVER, VICTORY, and MENU transitions', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 2,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: {},
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { app, byId } = env;
+
+  app.launchLevel(1);
+  assert.equal(app.game.status, 'PLAYING');
+  assert.equal(byId.get('hud-bar').classList.contains('hidden'), false);
+  assert.deepEqual(env.getActiveScreens(), []);
+
+  // Pause & Resume
+  env.pressKey('Escape');
+  assert.equal(app.game.status, 'PAUSED');
+  assert.deepEqual(env.getActiveScreens(), ['pause']);
+  byId.get('btn-resume').click();
+  assert.equal(app.game.status, 'PLAYING');
+  assert.deepEqual(env.getActiveScreens(), []);
+
+  // Game Over & Retry
+  app.game.network.chambers[0].pressure = 141;
+  app.game.setChamberValve(0, 2);
+  app.game.update(0.05);
+  assert.equal(app.game.status, 'GAME_OVER');
+  assert.deepEqual(env.getActiveScreens(), ['gameover']);
+  byId.get('btn-retry').click();
+  assert.equal(app.game.status, 'PLAYING');
+  assert.deepEqual(env.getActiveScreens(), []);
+
+  // Victory -> Level Selection -> Back to Menu resets network to idle showcase
+  app.game.network.chambers[0].pressure = 80;
+  for (let i = 0; i < 300 && app.game.status === 'PLAYING'; i++) app.game.update(0.05);
+  assert.equal(app.game.status, 'VICTORY');
+  assert.deepEqual(env.getActiveScreens(), ['victory']);
+  byId.get('btn-victory-levels').click();
+  assert.equal(app.game.status, 'MENU');
+  assert.equal(app.game.network, null);
+  assert.equal(byId.get('hud-bar').classList.contains('hidden'), true);
+});

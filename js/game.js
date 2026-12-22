@@ -108,6 +108,20 @@
       else if (this.status === 'PAUSED') this.resume();
     }
 
+    returnToMenu() {
+      this.status = 'MENU';
+      this.levelConfig = null;
+      this.tide = null;
+      this.contamination = null;
+      this.network = null;
+      this.grandVictoryParticles = [];
+      this.failureReason = '';
+      if (typeof this.onStateChange === 'function') {
+        this.onStateChange(this.status);
+      }
+      return this;
+    }
+
     resize(width, height) {
       this.canvasWidth = width;
       this.canvasHeight = height;

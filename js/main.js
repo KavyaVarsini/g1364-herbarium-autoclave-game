@@ -740,7 +740,7 @@
       saveJSON(STORAGE_PROGRESS_KEY, progress);
 
       if (returnToMenu) {
-        game.status = 'MENU';
+        game.returnToMenu();
         els.hudBar.classList.add('hidden');
         els.hintBanner.classList.add('hidden');
         refreshMenuSummary();
@@ -947,7 +947,8 @@
 
     document.getElementById('btn-levels-back').addEventListener('click', () => {
       els.hudBar.classList.add('hidden');
-      game.status = 'MENU';
+      els.hintBanner.classList.add('hidden');
+      game.returnToMenu();
       refreshMenuSummary();
       showScreen('menu');
     });
@@ -1051,7 +1052,7 @@
     });
 
     function openLevelSelectionFromOverlay() {
-      game.status = 'MENU';
+      game.returnToMenu();
       els.hudBar.classList.add('hidden');
       els.hintBanner.classList.add('hidden');
       renderLevelsGrid();
