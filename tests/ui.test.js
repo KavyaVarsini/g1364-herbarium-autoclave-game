@@ -225,3 +225,75 @@ test('Main menu transitions, invalid unlockedLevel clamping, and pause-to-menu h
   assert.deepEqual(envBad.getActiveScreens(), ['menu']);
   assert.equal(envBad.app.game.status, 'MENU');
 });
+
+test('Level Selection renders 6 levels, enforces locks, unlocks next level, and updates Codex filters', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 1,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: { 3: true, 4: true },
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { byId, app } = env;
+
+  byId.get('btn-levels').click();
+  const cards = byId.get('levels-grid').children;
+  assert.equal(cards.length, 6);
+  assert.equal(cards[0].classList.contains('unlocked'), true);
+  assert.equal(cards[0].children[4].textContent, 'Start Protocol');
+  assert.equal(cards[0].children[4].disabled, false);
+
+  for (let i = 1; i < 6; i++) {
+    assert.equal(cards[i].classList.contains('locked'), true);
+    assert.equal(cards[i].children[4].textContent, 'Locked');
+    assert.equal(cards[i].children[4].disabled, true);
+    cards[i].children[4].click(); // should remain in menu/levels
+  }
+  assert.equal(app.game.status, 'MENU');
+
+  // Launch Level 1 from card button and complete it
+  cards[0].children[4].click();
+  assert.equal(app.game.status, 'PLAYING');
+  assert.equal(app.game.currentLevelId, 1);
+
+  app.game.network.chambers[0].pressure = 80;
+  for (let i = 0; i < 300 && app.game.status === 'PLAYING'; i++) {
+    app.game.update(0.05);
+  }
+  assert.equal(app.game.status, 'VICTORY');
+  assert.deepEqual(env.getActiveScreens(), ['victory']);
+
+  // Go to Level Selection from Victory: Level 1 is Replay, Level 2 is unlocked, Levels 3-6 locked
+  byId.get('btn-victory-levels').click();
+  const updatedCards = byId.get('levels-grid').children;
+  assert.equal(updatedCards[0].children[4].textContent, 'Replay Level');
+  assert.match(updatedCards[0].children[3].textContent, /Completed · Rating [SABC]/);
+  assert.equal(updatedCards[1].classList.contains('unlocked'), true);
+  assert.equal(updatedCards[1].children[4].textContent, 'Start Protocol');
+  assert.equal(updatedCards[2].classList.contains('locked'), true);
+
+  // Replay Level 1 and launch Level 2
+  updatedCards[1].children[4].click();
+  assert.equal(app.game.currentLevelId, 2);
+  assert.equal(app.game.status, 'PLAYING');
+
+  // Check Codex count and filters (1 cataloged, 16 locked)
+  byId.get('btn-hud-pause').click();
+  byId.get('btn-pause-levels').click();
+  byId.get('btn-levels-back').click();
+  byId.get('btn-codex').click();
+  assert.equal(byId.get('codex-summary').textContent, '1 / 17 Specimens Cataloged');
+  assert.equal(byId.get('codex-grid').children.length, 17);
+
+  const filterBtns = env.document.querySelectorAll('[data-codex-filter]');
+  filterBtns.find((b) => b.dataset.codexFilter === 'unlocked').click();
+  assert.equal(byId.get('codex-grid').children.length, 1);
+  filterBtns.find((b) => b.dataset.codexFilter === 'locked').click();
+  assert.equal(byId.get('codex-grid').children.length, 16);
+  filterBtns.find((b) => b.dataset.codexFilter === 'all').click();
+  assert.equal(byId.get('codex-grid').children.length, 17);
+});

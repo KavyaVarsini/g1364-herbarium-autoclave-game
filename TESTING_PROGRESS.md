@@ -27,3 +27,13 @@
 - **Testing Result**: 14/14 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-09 18:49:26 +0530`
 - **Next Eligible Commit Time**: `2026-12-09 18:59:26 +0530`
+
+## Additional Commit 3
+- **Commit Hash**: `b37357e`
+- **Commit Message**: `test: Validate main menu functionality`
+- **Feature Tested**: Main Menu transitions across Play, Level Selection, Codex, How to Play (from Menu and from Pause), Settings, and back-navigation cleanup.
+- **Issues Identified**: (1) `#btn-play` did not clamp invalid `unlockedLevel <= 0`, which could throw `Unknown level id`; (2) returning to Level Selection from Pause left `#hint-banner` visible over overlays.
+- **Fixes Applied**: Clamped `#btn-play` target level in `js/main.js`, extracted `openLevelSelectionFromOverlay()` to hide both HUD and hint banner consistently across Pause/Victory/Game Over, and added tests in `tests/ui.test.js`.
+- **Testing Result**: 15/15 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-09 19:06:54 +0530`
+- **Next Eligible Commit Time**: `2026-12-09 19:16:54 +0530`

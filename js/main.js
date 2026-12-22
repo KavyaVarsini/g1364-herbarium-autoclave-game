@@ -369,6 +369,7 @@
         }
 
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = `btn ${unlocked ? 'btn-primary' : 'btn-ghost'}`;
         btn.textContent = unlocked ? (record ? 'Replay Level' : 'Start Protocol') : 'Locked';
         btn.disabled = !unlocked;
@@ -831,7 +832,8 @@
         const ratingRank = { S: 4, A: 3, B: 2, C: 1 };
         const bestRating =
           prev && ratingRank[prev.rating] > ratingRank[game.rating] ? prev.rating : game.rating;
-        const bestTime = prev ? Math.min(prev.bestTime, elapsed) : elapsed;
+        const bestTime =
+          prev && Number.isFinite(prev.bestTime) ? Math.min(prev.bestTime, elapsed) : elapsed;
 
         progress.completed[lvlId] = { rating: bestRating, bestTime };
         for (const ch of game.network.chambers) {
