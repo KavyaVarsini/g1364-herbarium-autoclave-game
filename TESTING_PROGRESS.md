@@ -57,3 +57,13 @@
 - **Testing Result**: 17/17 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-22 18:45:35 +0530`
 - **Next Eligible Commit Time**: `2026-12-22 18:55:35 +0530`
+
+## Additional Commit 6
+- **Commit Hash**: `e9075b1`
+- **Commit Message**: `feat: implement canvas-based conservatory UI and conservatory renderer` (player controls & input handling verification)
+- **Feature Tested**: Keyboard controls (`←`/`→`/`A`/`D`, `↑`/`↓`/`W`/`S`, `1`–`4`, `Space`, `E`, `B`, `R`, `Esc`), canvas pointer clicks, and vertical rotary valve wheel dragging.
+- **Issues Identified**: (1) Clicking `Seal`, `Vent`, or `Shield` canvas buttons did not sync `selectedChamberIndex` / `focusSlotIndex` to that chamber; (2) rotary valve wheel drag did not abort cleanly if game status left `PLAYING`.
+- **Fixes Applied**: Added `_selectChamber()` helper across chamber action buttons and guarded pointer drag state on `game.status === 'PLAYING'` in `js/ui.js`, plus added input handling tests in `tests/ui.test.js`.
+- **Testing Result**: 18/18 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-22 18:53:46 +0530`
+- **Next Eligible Commit Time**: `2026-12-22 19:03:46 +0530`

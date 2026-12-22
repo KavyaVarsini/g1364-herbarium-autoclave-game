@@ -369,3 +369,80 @@ test('Player keyboard, pointer click, and rotary valve wheel drag controls work 
   canvas.dispatchEvent({ type: 'pointermove', pointerId: 2, clientX: startX, clientY: startY + 44 });
   assert.equal(app.renderer.draggingChamber, null);
 });
+
+test('Interactive HUD buttons, canvas hit regions, cooldown disabling, and hover cursors work accurately', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 5,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: { 3: true, 4: true },
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { app, byId } = env;
+  const canvas = byId.get('game-canvas');
+  const rect = canvas.getBoundingClientRect();
+
+  app.launchLevel(5);
+  app.renderer.render(0.1);
+
+  // Verify every interactive hit region exists on Level 5
+  const ids = new Set(app.renderer.hitRegions.map((r) => r.id));
+  for (const expected of [
+    'cyl-0', 'minus-0', 'plus-0', 'wheel-0', 'vent-0', 'barrier-0',
+    'cyl-2', 'seal-2', 'barrier-2',
+    'central-ISOLATED', 'central-EQUALIZE', 'central-BIAS_LEFT', 'central-BIAS_RIGHT',
+    'emergency-release'
+  ]) {
+    assert.ok(ids.has(expected), `Missing interactive region ${expected}`);
+  }
+
+  // Hovering a button sets hoverId and pointer cursor; moving off resets to default
+  const plus0 = app.renderer.hitRegions.find((r) => r.id === 'plus-0');
+  canvas.dispatchEvent({
+    type: 'pointermove',
+    clientX: rect.left + plus0.x + 5,
+    clientY: rect.top + plus0.y + 5
+  });
+  assert.equal(app.renderer.hoverId, 'plus-0');
+  assert.equal(canvas.style.cursor, 'pointer');
+
+  canvas.dispatchEvent({ type: 'pointermove', clientX: rect.left + 2, clientY: rect.top + 2 });
+  assert.equal(app.renderer.hoverId, null);
+  assert.equal(canvas.style.cursor, 'default');
+
+  // Clicking Vent and Emergency Release disables them during cooldown on next render
+  const vent0 = app.renderer.hitRegions.find((r) => r.id === 'vent-0');
+  app.game.network.chambers[0].pressure = 80;
+  canvas.dispatchEvent({
+    type: 'pointerdown',
+    clientX: rect.left + vent0.x + 5,
+    clientY: rect.top + vent0.y + 5
+  });
+  const emerg = app.renderer.hitRegions.find((r) => r.id === 'emergency-release');
+  canvas.dispatchEvent({
+    type: 'pointerdown',
+    clientX: rect.left + emerg.x + 5,
+    clientY: rect.top + emerg.y + 5
+  });
+  app.renderer.render(0.2);
+  assert.equal(app.renderer.hitRegions.some((r) => r.id === 'vent-0'), false);
+  assert.equal(app.renderer.hitRegions.some((r) => r.id === 'emergency-release'), false);
+
+  // HUD ? button must NOT hijack screen when PAUSED
+  byId.get('btn-hud-pause').click();
+  assert.equal(app.game.status, 'PAUSED');
+  byId.get('btn-hud-briefing').click();
+  assert.equal(app.briefingState.active, false);
+  assert.deepEqual(env.getActiveScreens(), ['pause']);
+
+  // HUD sound & restart buttons work from paused state
+  byId.get('btn-hud-sound').click();
+  assert.equal(byId.get('btn-hud-sound').textContent, '🔇');
+  byId.get('btn-hud-restart').click();
+  assert.equal(app.game.status, 'PLAYING');
+  assert.equal(app.game.elapsedTime, 0);
+});

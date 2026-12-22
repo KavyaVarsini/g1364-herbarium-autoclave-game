@@ -896,7 +896,7 @@
     });
 
     els.btnHudBriefing.addEventListener('click', () => {
-      if (briefingState.active) return;
+      if (briefingState.active || game.status !== 'PLAYING') return;
       const curLvl = game.currentLevelId || 1;
       const mode = curLvl === 3 ? 'LEVEL3' : curLvl === 4 ? 'LEVEL4' : 'SITE';
       startSiteBriefing(curLvl, { mode, midGame: true });

@@ -290,12 +290,14 @@
     }
 
     handlePointerMove(evt) {
+      if (this.game.status !== 'PLAYING') {
+        this.draggingChamber = null;
+        this.hoverId = null;
+        this.canvas.style.cursor = 'default';
+        return;
+      }
       const pt = this._canvasCoords(evt);
       if (this.draggingChamber !== null) {
-        if (this.game.status !== 'PLAYING') {
-          this.draggingChamber = null;
-          return;
-        }
         const dy = this.dragStartY - pt.y;
         const stepDelta = Math.round(dy / 22);
         this.game.setChamberValve(this.draggingChamber, this.dragStartValve + stepDelta);
