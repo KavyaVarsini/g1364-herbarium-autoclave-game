@@ -494,3 +494,38 @@ test('UI overlays and HUD stay synchronized across PLAYING, PAUSED, GAME_OVER, V
   assert.equal(app.game.network, null);
   assert.equal(byId.get('hud-bar').classList.contains('hidden'), true);
 });
+
+test('HUD timer formatting displays UNTIMED for Level 1, countdown for timed levels, and freezes on pause', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 2,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: {},
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { app, byId } = env;
+
+  app.launchLevel(1);
+  assert.equal(byId.get('hud-time-val').textContent, 'UNTIMED');
+
+  app.launchLevel(2);
+  assert.equal(byId.get('hud-time-val').textContent, '01:35');
+  env.tickFrames(60, 50); // 3.0s
+  assert.equal(byId.get('hud-time-val').textContent, '01:32');
+  assert.equal(byId.get('hud-tide-timer').textContent, '9.0s');
+
+  // Pause freezes HUD timer
+  byId.get('btn-hud-pause').click();
+  env.tickFrames(40, 50);
+  assert.equal(byId.get('hud-time-val').textContent, '01:32');
+  assert.equal(byId.get('hud-tide-timer').textContent, '9.0s');
+
+  // Resume advances HUD timer
+  byId.get('btn-resume').click();
+  env.tickFrames(20, 50); // +1.0s
+  assert.equal(byId.get('hud-time-val').textContent, '01:31');
+});

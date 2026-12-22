@@ -77,3 +77,13 @@
 - **Testing Result**: 19/19 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-22 19:39:13 +0530`
 - **Next Eligible Commit Time**: `2026-12-22 19:49:13 +0530`
+
+## Additional Commit 8
+- **Commit Hash**: `5167f63`
+- **Commit Message**: `feat: add core game simulation controller and entry point with automated test coverage` (game state transitions validation)
+- **Feature Tested**: State transitions across `MENU`, `PLAYING`, `PAUSED`, `VICTORY`, and `GAME_OVER`, action guards per state, and UI overlay/HUD synchronization.
+- **Issues Identified**: Returning from gameplay overlays (`Pause`, `Victory`, `Game Over`, `Levels`) to the Main Menu only mutated `game.status = 'MENU'` without clearing `network`/`tide`/`contamination`, preventing the idle conservatory showcase from rendering.
+- **Fixes Applied**: Added `HerbariumGame.returnToMenu()` in `js/game.js`, wired it into `js/main.js` menu-return handlers, and added state transition tests in `tests/game.test.js` and `tests/ui.test.js`.
+- **Testing Result**: 21/21 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-22 19:51:49 +0530`
+- **Next Eligible Commit Time**: `2026-12-22 20:01:49 +0530`

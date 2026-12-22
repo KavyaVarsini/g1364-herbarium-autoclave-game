@@ -491,3 +491,57 @@ test('Game state transitions enforce valid actions per state and clean returnToM
   assert.equal(game.status, 'PLAYING');
   assert.deepEqual(states, ['PLAYING', 'PAUSED', 'PLAYING', 'VICTORY', 'MENU', 'PLAYING', 'GAME_OVER', 'PLAYING']);
 });
+
+test('Timers, cooldowns, sterilization progress, and pause/resume behavior remain accurate', () => {
+  // Untimed Level 1
+  const g1 = new HerbariumGame().startLevel(1);
+  assert.equal(g1.remainingTime, null);
+  g1.update(0.05);
+  assert.ok(Math.abs(g1.elapsedTime - 0.05) < 1e-9);
+
+  // Timed Level 4: countdown, tide timer, vent & emergency cooldowns, sterilization progress
+  const g4 = new HerbariumGame().startLevel(4);
+  const cfg4 = getLevelConfig(4);
+  assert.equal(g4.remainingTime, cfg4.timeLimit);
+
+  g4.network.chambers[0].pressure = 75;
+  g4.ventChamber(0);
+  assert.equal(g4.network.chambers[0].ventCooldown, 3.0);
+  g4.triggerEmergencyRelease();
+  assert.equal(g4.network.emergencyCooldown, cfg4.emergencyCooldown);
+
+  const initialTideTimer = g4.tide.phaseTimer;
+  g4.network.chambers[0].pressure = 75; // inside safe [60, 90]
+  for (let i = 0; i < 40; i++) g4.update(0.05); // 2.0s
+
+  assert.ok(Math.abs(g4.elapsedTime - 2.0) < 1e-6);
+  assert.ok(Math.abs(g4.remainingTime - (cfg4.timeLimit - 2.0)) < 1e-6);
+  assert.ok(Math.abs(g4.tide.phaseTimer - (initialTideTimer - 2.0)) < 1e-6);
+  assert.ok(Math.abs(g4.network.chambers[0].ventCooldown - 1.0) < 1e-6);
+  assert.ok(Math.abs(g4.network.emergencyCooldown - (cfg4.emergencyCooldown - 2.0)) < 1e-6);
+  assert.ok(g4.network.chambers[0].sterilization > 0.1);
+
+  // Pause freezes every timer & progress value; resume continues smoothly
+  g4.pause();
+  const snap = {
+    elapsed: g4.elapsedTime,
+    remaining: g4.remainingTime,
+    tide: g4.tide.phaseTimer,
+    vent: g4.network.chambers[0].ventCooldown,
+    emerg: g4.network.emergencyCooldown,
+    steril: g4.network.chambers[0].sterilization
+  };
+  for (let i = 0; i < 30; i++) g4.update(0.05);
+  assert.equal(g4.elapsedTime, snap.elapsed);
+  assert.equal(g4.remainingTime, snap.remaining);
+  assert.equal(g4.tide.phaseTimer, snap.tide);
+  assert.equal(g4.network.chambers[0].ventCooldown, snap.vent);
+  assert.equal(g4.network.emergencyCooldown, snap.emerg);
+  assert.equal(g4.network.chambers[0].sterilization, snap.steril);
+
+  g4.resume();
+  for (let i = 0; i < 21; i++) g4.update(0.05); // +1.05s to clear float epsilon
+  assert.equal(g4.network.chambers[0].ventCooldown, 0);
+  assert.ok(g4.elapsedTime > snap.elapsed);
+  assert.ok(g4.remainingTime < snap.remaining);
+});

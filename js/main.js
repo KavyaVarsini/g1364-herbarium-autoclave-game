@@ -50,7 +50,7 @@
 
   function formatTime(sec) {
     if (sec === null || sec === undefined) return 'UNTIMED';
-    const total = Math.max(0, Math.ceil(sec));
+    const total = Math.max(0, Math.ceil(sec - 1e-6));
     const m = Math.floor(total / 60);
     const s = total % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -812,7 +812,7 @@
       const tide = game.tide.getState();
       els.hudTidePhase.textContent = tide.phase === 'EBB' ? 'EBB ◀' : 'FLOOD ▶';
       els.hudTidePhase.className = `tide-pill ${tide.phase === 'EBB' ? 'ebb' : 'flood'}`;
-      els.hudTideTimer.textContent = `${tide.phaseTimer.toFixed(1)}s`;
+      els.hudTideTimer.textContent = `${Math.max(0, tide.phaseTimer).toFixed(1)}s`;
 
       const pct = Math.round(game.contamination.level);
       els.hudContamFill.style.width = `${pct}%`;
@@ -1291,7 +1291,7 @@
     let hudTick = 0;
 
     function loop(now) {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
 
       if (briefingState.active) {
