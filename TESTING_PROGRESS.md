@@ -37,3 +37,13 @@
 - **Testing Result**: 15/15 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-09 19:06:54 +0530`
 - **Next Eligible Commit Time**: `2026-12-09 19:16:54 +0530`
+
+## Additional Commit 4
+- **Commit Hash**: `7cd5bd2`
+- **Commit Message**: `test: Verify game progression and selection controls`
+- **Feature Tested**: Level Selection grid (levels 1–6), locked/unlocked/completed states, replay labels, level unlock progression, and Codex specimen counters & filters (`all`, `unlocked`, `locked`).
+- **Issues Identified**: (1) Fallback `#codex-summary` text in `index.html` still showed `0 / 13 Specimens Cataloged` instead of `0 / 17`; (2) `bestTime` calculation in `handleStateChange` could produce `NaN` if a stored completion record had a non-numeric `bestTime`; (3) dynamically generated level buttons omitted `type="button"`.
+- **Fixes Applied**: Updated fallback `#codex-summary` text in `index.html` to `0 / 17 Specimens Cataloged`, guarded `prev.bestTime` with `Number.isFinite` and set `btn.type = 'button'` in `js/main.js`, and added progression/filter tests in `tests/ui.test.js`.
+- **Testing Result**: 16/16 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-22 18:30:34 +0530`
+- **Next Eligible Commit Time**: `2026-12-22 18:40:34 +0530`
