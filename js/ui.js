@@ -284,9 +284,18 @@
       };
     }
 
+    _selectChamber(idx) {
+      this.game.selectedChamberIndex = idx;
+      this.focusSlotIndex = idx;
+    }
+
     handlePointerMove(evt) {
       const pt = this._canvasCoords(evt);
       if (this.draggingChamber !== null) {
+        if (this.game.status !== 'PLAYING') {
+          this.draggingChamber = null;
+          return;
+        }
         const dy = this.dragStartY - pt.y;
         const stepDelta = Math.round(dy / 22);
         this.game.setChamberValve(this.draggingChamber, this.dragStartValve + stepDelta);
@@ -306,16 +315,21 @@
     }
 
     handlePointerDown(evt) {
+      if (this.game.status !== 'PLAYING') {
+        this.draggingChamber = null;
+        return;
+      }
       const pt = this._canvasCoords(evt);
       for (let i = this.hitRegions.length - 1; i >= 0; i--) {
         const r = this.hitRegions[i];
         if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
           if (r.type === 'VALVE_WHEEL') {
+            const ch = this.game.network && this.game.network.chambers[r.chamberIndex];
+            if (!ch) return;
             this.draggingChamber = r.chamberIndex;
             this.dragStartY = pt.y;
-            this.dragStartValve = this.game.network.chambers[r.chamberIndex].valveLevel;
-            this.game.selectedChamberIndex = r.chamberIndex;
-            this.focusSlotIndex = r.chamberIndex;
+            this.dragStartValve = ch.valveLevel;
+            this._selectChamber(r.chamberIndex);
             return;
           }
           r.onClick();
@@ -1079,7 +1093,10 @@
           'Seal (E)',
           false,
           COLORS.amber,
-          () => this.game.sealChamber(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.sealChamber(idx);
+          },
           11
         );
       } else {
@@ -1094,7 +1111,10 @@
           ventLabel,
           ch.ventCooldown > 0,
           COLORS.glassBlue,
-          () => this.game.ventChamber(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.ventChamber(idx);
+          },
           11
         );
       }
@@ -1111,7 +1131,10 @@
           barLabel,
           ch.sterilized,
           ch.barrierActive ? COLORS.sageGreen : p.dockBtnOff,
-          () => this.game.toggleBarrier(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.toggleBarrier(idx);
+          },
           11
         );
       }
@@ -1427,7 +1450,10 @@
           'Seal',
           false,
           COLORS.amber,
-          () => this.game.sealChamber(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.sealChamber(idx);
+          },
           10.5
         );
       } else {
@@ -1442,7 +1468,10 @@
           ventLabel,
           ch.ventCooldown > 0,
           COLORS.glassBlue,
-          () => this.game.ventChamber(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.ventChamber(idx);
+          },
           10.5
         );
       }
@@ -1459,7 +1488,10 @@
           barLabel,
           ch.sterilized,
           ch.barrierActive ? COLORS.sageGreen : p.dockBtnOff,
-          () => this.game.toggleBarrier(idx),
+          () => {
+            this._selectChamber(idx);
+            this.game.toggleBarrier(idx);
+          },
           10.5
         );
       }

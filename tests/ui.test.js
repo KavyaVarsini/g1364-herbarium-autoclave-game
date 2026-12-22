@@ -297,3 +297,75 @@ test('Level Selection renders 6 levels, enforces locks, unlocks next level, and 
   filterBtns.find((b) => b.dataset.codexFilter === 'all').click();
   assert.equal(byId.get('codex-grid').children.length, 17);
 });
+
+test('Player keyboard, pointer click, and rotary valve wheel drag controls work across chambers and dock', () => {
+  const env = loadApp({
+    initialStorage: {
+      g1364_herbarium_progress: JSON.stringify({
+        unlockedLevel: 5,
+        briefingCompleted: true,
+        mechanicBriefingsSeen: { 3: true, 4: true },
+        completed: {},
+        codex: {}
+      })
+    }
+  });
+  const { app, byId } = env;
+  const canvas = byId.get('game-canvas');
+
+  app.launchLevel(5);
+  app.renderer.render(0);
+
+  // Number keys 1-4 select chambers; ArrowUp/W & ArrowDown/S adjust valve
+  env.pressKey('3');
+  assert.equal(app.game.selectedChamberIndex, 2);
+  env.pressKey('w');
+  assert.equal(app.game.network.chambers[2].valveLevel, 1);
+  env.pressKey('e'); // seals exposed Chamber III
+  assert.equal(app.game.network.chambers[2].sealed, true);
+  env.pressKey('b'); // activates barrier on Chamber III
+  assert.equal(app.game.network.chambers[2].barrierActive, true);
+
+  // Navigate to CENTRAL and EMERGENCY dock slots with ArrowRight / D
+  env.pressKey('4');
+  env.pressKey('ArrowRight'); // CENTRAL slot
+  assert.equal(app.renderer.getCurrentNavSlot().type, 'CENTRAL');
+  const prevCentral = app.game.network.centralMode;
+  env.pressKey(' ');
+  assert.notEqual(app.game.network.centralMode, prevCentral);
+
+  env.pressKey('d'); // EMERGENCY slot
+  assert.equal(app.renderer.getCurrentNavSlot().type, 'EMERGENCY');
+  const pBefore = app.game.network.chambers[0].pressure;
+  env.pressKey(' ');
+  assert.equal(app.game.network.chambers[0].pressure, pBefore - 26);
+
+  // Pointer click on Seal button of Chamber IV updates selectedChamberIndex & focusSlotIndex
+  app.renderer.render(0.1);
+  const seal4 = app.renderer.hitRegions.find((r) => r.id === 'seal-3');
+  assert.ok(seal4, 'Expected seal-3 hitRegion on Level 5');
+  const rect = canvas.getBoundingClientRect();
+  canvas.dispatchEvent({
+    type: 'pointerdown',
+    pointerId: 1,
+    clientX: rect.left + seal4.x + seal4.w / 2,
+    clientY: rect.top + seal4.y + seal4.h / 2
+  });
+  env.window.dispatchEvent({ type: 'pointerup' });
+  assert.equal(app.game.network.chambers[3].sealed, true);
+  assert.equal(app.game.selectedChamberIndex, 3);
+  assert.equal(app.renderer.focusSlotIndex, 3);
+
+  // Pointer drag on rotary valve wheel adjusts valve and stops cleanly on pause
+  const wheel0 = app.renderer.hitRegions.find((r) => r.id === 'wheel-0');
+  assert.ok(wheel0, 'Expected wheel-0 hitRegion');
+  const startX = rect.left + wheel0.x + wheel0.w / 2;
+  const startY = rect.top + wheel0.y + wheel0.h / 2;
+  canvas.dispatchEvent({ type: 'pointerdown', pointerId: 2, clientX: startX, clientY: startY });
+  canvas.dispatchEvent({ type: 'pointermove', pointerId: 2, clientX: startX, clientY: startY - 44 });
+  assert.equal(app.game.network.chambers[0].valveLevel, 2);
+  env.pressKey('Escape'); // pause mid-drag
+  assert.equal(app.game.status, 'PAUSED');
+  canvas.dispatchEvent({ type: 'pointermove', pointerId: 2, clientX: startX, clientY: startY + 44 });
+  assert.equal(app.renderer.draggingChamber, null);
+});

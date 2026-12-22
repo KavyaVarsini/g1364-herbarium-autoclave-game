@@ -47,3 +47,13 @@
 - **Testing Result**: 16/16 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
 - **Actual Commit Timestamp**: `2026-12-22 18:30:34 +0530`
 - **Next Eligible Commit Time**: `2026-12-22 18:40:34 +0530`
+
+## Additional Commit 5
+- **Commit Hash**: `8737e35`
+- **Commit Message**: `feat: implement autoclave mechanics, chambers, networks, and tests` (core gameplay mechanics validation)
+- **Feature Tested**: Valve rates (`-2` to `+2`), safe pressure band sterilization, steam venting & cooldowns, Emergency Blow-Off, Central Manifold transfer (`EQUALIZE`, `BIAS_LEFT`, `BIAS_RIGHT`, `ISOLATED`), and Level 6 paired sequence locks.
+- **Issues Identified**: (1) `AutoclaveChamber.setValve()` could propagate `NaN` when passed non-finite input; (2) `BIAS_LEFT` / `BIAS_RIGHT` pumped phantom pressure (`1.2 kPa/s`) even when the donor chamber was at `0 kPa`.
+- **Fixes Applied**: Added `Number.isFinite` validation in `AutoclaveChamber.setValve()`, clamped `BIAS_LEFT`/`BIAS_RIGHT` flow to `0` when donor pressure `<= 0` in `js/autoclave.js`, and added core mechanic tests in `tests/game.test.js`.
+- **Testing Result**: 17/17 tests passing (`node --test tests/game.test.js tests/ui.test.js`).
+- **Actual Commit Timestamp**: `2026-12-22 18:45:35 +0530`
+- **Next Eligible Commit Time**: `2026-12-22 18:55:35 +0530`
