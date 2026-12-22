@@ -54,7 +54,9 @@
     }
 
     setValve(level) {
-      const clamped = Math.max(-2, Math.min(2, Math.round(level)));
+      const numeric = Number(level);
+      if (!Number.isFinite(numeric)) return false;
+      const clamped = Math.max(-2, Math.min(2, Math.round(numeric)));
       const changed = clamped !== this.valveLevel;
       this.valveLevel = clamped;
       return changed;
@@ -245,13 +247,19 @@
             pipeDeltas[aIdx] += flow;
             pipeDeltas[bIdx] -= flow;
           } else if (this.centralMode === 'BIAS_LEFT') {
-            // Pumps pressure from right chamber to left chamber
-            const flow = Math.min(3.4, Math.max(1.2, b.pressure * 0.04));
+            // Pumps pressure from right chamber to left chamber (none if donor is empty)
+            const flow =
+              b.pressure <= 0
+                ? 0
+                : Math.min(3.4, Math.min(b.pressure * 0.5, Math.max(1.2, b.pressure * 0.04)));
             pipeDeltas[aIdx] += flow;
             pipeDeltas[bIdx] -= flow * 0.85;
           } else if (this.centralMode === 'BIAS_RIGHT') {
-            // Pumps pressure from left chamber to right chamber
-            const flow = Math.min(3.4, Math.max(1.2, a.pressure * 0.04));
+            // Pumps pressure from left chamber to right chamber (none if donor is empty)
+            const flow =
+              a.pressure <= 0
+                ? 0
+                : Math.min(3.4, Math.min(a.pressure * 0.5, Math.max(1.2, a.pressure * 0.04)));
             pipeDeltas[bIdx] += flow;
             pipeDeltas[aIdx] -= flow * 0.85;
           }

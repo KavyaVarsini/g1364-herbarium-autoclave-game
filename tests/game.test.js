@@ -384,3 +384,67 @@ test('Specimen catalog covers all chambers and fires onChamberSterilized unlock 
   assert.equal(game.status, 'VICTORY');
   assert.deepEqual(unlocked, ['1:c1']);
 });
+
+test('Core mechanics: valve clamping, vent cooldown, emergency blow-off, paired locks, and zero-pressure manifold guard', () => {
+  const g1 = new HerbariumGame().startLevel(1);
+  const c0 = g1.network.chambers[0];
+
+  // Valve clamping and non-finite guard
+  assert.equal(g1.setChamberValve(0, 99), true);
+  assert.equal(c0.valveLevel, 2);
+  assert.equal(g1.setChamberValve(0, Number.NaN), false);
+  assert.equal(c0.valveLevel, 2);
+  assert.equal(g1.setChamberValve(0, -99), true);
+  assert.equal(c0.valveLevel, -2);
+
+  // Vent releases 18 kPa and respects 3s cooldown and minimum pressure floor
+  c0.pressure = 80;
+  assert.equal(g1.ventChamber(0), true);
+  assert.equal(c0.pressure, 62);
+  assert.equal(g1.ventChamber(0), false, 'Vent must respect cooldown');
+  c0.ventCooldown = 0;
+  c0.pressure = 1.5;
+  assert.equal(g1.ventChamber(0), false, 'Vent must not fire at <= 2 kPa');
+
+  // Emergency Blow-Off unavailable on L1, available on L4 with cooldown
+  assert.equal(g1.triggerEmergencyRelease(), false);
+  const g4 = new HerbariumGame().startLevel(4);
+  g4.network.chambers[0].pressure = 100;
+  g4.network.chambers[1].pressure = 90;
+  g4.network.chambers[2].pressure = 20;
+  assert.equal(g4.triggerEmergencyRelease(), true);
+  assert.equal(g4.network.chambers[0].pressure, 74);
+  assert.equal(g4.network.chambers[1].pressure, 64);
+  assert.equal(g4.network.chambers[2].pressure, 0);
+  assert.equal(g4.triggerEmergencyRelease(), false, 'Emergency blow-off must respect cooldown');
+
+  // BIAS_RIGHT must not pump phantom pressure when donor chamber is at 0 kPa
+  const g3 = new HerbariumGame().startLevel(3);
+  g3.network.chambers[0].pressure = 0;
+  g3.network.chambers[1].pressure = 0;
+  g3.network.chambers[2].pressure = 50;
+  g3.network.chambers.forEach((ch) => {
+    ch.ebbDrift = 0;
+    ch.floodDrift = 0;
+    ch.valveLevel = 0;
+  });
+  g3.setCentralMode('BIAS_RIGHT');
+  g3.update(0.05);
+  assert.equal(g3.network.chambers[2].pressure, 50);
+
+  // Level 6 paired Stage 1 (I & II) -> Stage 2 (III & IV) sequence locks
+  const g6 = new HerbariumGame().startLevel(6);
+  g6.sealChamber(1);
+  g6.sealChamber(2);
+  g6.sealChamber(3);
+  g6.network.chambers[2].pressure = 95;
+  g6.network.chambers[0].sterilized = true; // only half of Stage 1 done
+  g6.update(0.05);
+  assert.equal(g6.network.chambers[2].sequenceBlocked, true);
+  assert.equal(g6.network.chambers[2].sterilization, 0);
+
+  g6.network.chambers[1].sterilized = true; // both Stage 1 chambers done
+  g6.update(0.05);
+  assert.equal(g6.network.chambers[2].sequenceBlocked, false);
+  assert.ok(g6.network.chambers[2].sterilization > 0);
+});
