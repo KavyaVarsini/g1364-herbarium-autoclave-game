@@ -33,7 +33,10 @@ g1364-herbarium-autoclave/
 │   ├── ui.js             # Responsive HTML5 Canvas renderer & pointer hit-testing
 │   └── main.js           # Animation loop, Site Briefing tutorial, DOM/touch/keyboard bindings
 ├── tests/
-│   └── game.test.js      # Automated Node.js simulation & solvability tests
+│   ├── domHarness.js   # Lightweight DOM, Canvas 2D & localStorage test harness
+│   ├── game.test.js    # Automated Node.js simulation & solvability tests
+│   └── ui.test.js      # Automated UI, menu, briefing & progression tests
+├── TESTING_PROGRESS.md # QA testing and commit verification log
 └── README.md
 ```
 
@@ -51,16 +54,17 @@ g1364-herbarium-autoclave/
 ### Run Automated Tests (Node.js)
 
 ```bash
-node --test tests/game.test.js
+node --test tests/game.test.js tests/ui.test.js
 ```
 
 ---
 
 ## Onboarding, Mobile & Accessibility
 
-- **5-Step Site Briefing**: An interactive pre-game tutorial runs automatically before Level 1 on a first playthrough (and can be replayed anytime from **Site Briefing (Tutorial)** on the Main Menu or **`?`** in the HUD). It spotlights live HUD and canvas components—including an interactive Valve Control Deck step—while freezing simulation timers until gameplay begins.
-- **Level 3 & Level 4 Mechanic Spotlights**: Quick first-visit spotlights automatically introduce new mechanics when reaching **Level 3** (live interactive **Central Regulator** modes on the Manifold Dock) and **Level 4** (**Containment Barriers**, **Stage Sequence Locks**, and **Emergency Blow-Off**), and can be replayed on those levels via **`?`** in the HUD.
-- **Botanical Herbarium Codex**: Sterilizing any chamber specimen unlocks its illustrated field-guide card in the **Herbarium Codex** (accessible from the Main Menu), recording botanical notes, Latin classification, safe `kPa` range, sterilization count, and best protocol rating.
+- **5-Step Site Briefing**: An interactive pre-game tutorial runs automatically before Level 1 on a first playthrough (and can be replayed anytime from **Site Briefing** on the Main Menu or **`?`** in the HUD). It spotlights live HUD and canvas components—including an interactive Valve Control Deck step—while freezing simulation timers until gameplay begins.
+- **Level 3 & Level 4 Mechanic Spotlights**: Quick first-visit spotlights automatically introduce new mechanics when reaching **Level 3** (live interactive **Central Regulator** modes on the Manifold Dock, also controllable via `↑`/`↓` or `W`/`S`) and **Level 4** (**Containment Barriers**, **Stage Sequence Locks**, and **Emergency Blow-Off**, supporting `B` and `E` shortcuts), and can be replayed on those levels via **`?`** in the HUD.
+- **Botanical Herbarium Codex**: Sterilizing any chamber specimen unlocks its illustrated field-guide card in the **Herbarium Codex** (accessible from the Main Menu), recording botanical notes, Latin classification, safe `kPa` range, sterilization count, and best protocol rating, with `All`, `Cataloged`, and `Locked` filters.
+- **Conservatory Themes**: Switch visual palettes in **Settings** between **Emerald Glasshouse**, **Moonlit Indigo**, and **Sunlit Parchment** (synced across DOM UI, Canvas rendering, and browser `theme-color`).
 - **Accessibility & High-Contrast Settings**: Includes **Colorblind Gauge Markers** (high-contrast Okabe-Ito gauge bands, safe/critical boundary ticks, hatched caution zones, and `✓` / `▲` status indicators) and **Reduced Motion** (calms tidal waves, spores, steam, and pulsing animations, plus auto-detects OS `prefers-reduced-motion`).
 - **Responsive Mobile & Portrait Workspace**: Adapts automatically for narrow/portrait screens with a 2-row HUD, non-overlapping hint banner, 2×2 compact chamber grid with stepped copper pipes on multi-chamber levels, HiDPI canvas scaling, and unified Pointer Events for touch taps and rotary valve wheel dragging.
 - **Offline PWA & Home-Screen Install**: Includes `manifest.json`, `sw.js`, `favicon.svg`, and `icons/` (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) for installing as a standalone, offline-ready mobile web app.
